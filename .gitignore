@@ -1,0 +1,6 @@
+node_modules/
+# Secrets and personal data: never commit
+auth/
+data/
+config.json
+*.log

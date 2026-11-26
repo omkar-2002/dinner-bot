@@ -1,0 +1,10 @@
+node_modules
+auth
+data
+config.json
+.git
+.github
+test
+docs
+*.log
+*.md

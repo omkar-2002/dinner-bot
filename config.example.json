@@ -1,0 +1,126 @@
+{
+  "_readme": "Copy to config.json and edit. Times are 24-hour in timeZone. Every key starting with _ is a note and is ignored. See README.md for what each setting does.",
+  "timeZone": "Asia/Kolkata",
+  "schedule": {
+    "pollAt": "18:00",
+    "decideAt": "18:45",
+    "lateLimitMinutes": 30
+  },
+  "groupName": "Roomies",
+  "groupJid": "",
+  "cookNumber": "",
+  "cookAddress": "Flat 101, Your Building",
+  "members": {
+    "919800000001": "Alice",
+    "919800000002": "Bob",
+    "919800000003": "Charlie"
+  },
+  "recommend": {
+    "optionsPerPoll": 3,
+    "noRepeatDays": 3,
+    "strategy": "smart",
+    "tieBreak": "fair",
+    "defaultRule": "overdue",
+    "dayRules": {},
+    "calendar": []
+  },
+  "dishes": [
+    {
+      "name": "🍗 Chicken Biryani",
+      "group": "chicken"
+    },
+    {
+      "name": "🍗 Chicken Masala + Dal Rice",
+      "group": "chicken"
+    },
+    {
+      "name": "🥚 Egg Bhurji + Dal Rice",
+      "group": "egg"
+    },
+    {
+      "name": "🥚 Egg Curry + Roti/Rice",
+      "group": "egg"
+    },
+    {
+      "name": "🍜 Hakka Noodles + Chilli Paneer",
+      "group": "chinese"
+    },
+    {
+      "name": "🌶️ Schezwan Noodles",
+      "group": "chinese"
+    },
+    {
+      "name": "🍛 Chole Chawal",
+      "group": "dal-rice"
+    },
+    {
+      "name": "🍛 Kadhi Chawal",
+      "group": "dal-rice"
+    },
+    {
+      "name": "🍲 Dal Tadka + Jeera Rice",
+      "group": "dal-rice"
+    },
+    {
+      "name": "🥔 Aloo Gobi + Roti",
+      "group": "sabzi"
+    },
+    {
+      "name": "🍅 Sev Tamatar + Roti",
+      "group": "sabzi"
+    },
+    {
+      "name": "🥗 Mix Veg + Roti",
+      "group": "sabzi"
+    },
+    {
+      "name": "🌱 Soya Chunks Curry + Roti/Rice",
+      "group": "sabzi"
+    },
+    {
+      "name": "🍚 Veg Pulao",
+      "group": "one-pot"
+    },
+    {
+      "name": "🫓 Aloo Paratha",
+      "group": "special"
+    },
+    {
+      "name": "🫘 Rajma Chawal",
+      "group": "dal-rice",
+      "added": true
+    },
+    {
+      "name": "🧈 Paneer Butter Masala + Roti",
+      "group": "paneer",
+      "added": true
+    },
+    {
+      "name": "🥬 Palak Paneer + Roti",
+      "group": "paneer",
+      "added": true
+    },
+    {
+      "name": "🍚 Dal Khichdi + Papad",
+      "group": "one-pot",
+      "added": true
+    },
+    {
+      "name": "🫑 Bhindi Masala + Roti",
+      "group": "sabzi",
+      "added": true
+    },
+    {
+      "name": "🍳 Egg Fried Rice",
+      "group": "chinese",
+      "added": true
+    },
+    {
+      "name": "🍞 Pav Bhaji",
+      "group": "special",
+      "added": true
+    }
+  ],
+  "_members": "Phone digits -> name. Empty name = use their WhatsApp display name. Fill in to override.",
+  "_recommend": "strategy: smart (learns from votes) or classic. tieBreak: fair | among-tied | fallback. dayRules example: {\"tue\": {\"avoid\": [\"chicken\", \"egg\"]}, \"sun\": {\"prefer\": [\"special\"], \"note\": \"Sunday special\"}}. calendar example: [{\"from\": \"2027-03-30\", \"to\": \"2027-04-07\", \"avoid\": [\"chicken\", \"egg\"], \"note\": \"Navratri\"}]. Nothing is avoided unless you say so."
+}

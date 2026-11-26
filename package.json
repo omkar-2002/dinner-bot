@@ -1,0 +1,56 @@
+{
+  "name": "dinner-bot",
+  "version": "1.1.0",
+  "description": "A WhatsApp bot that settles \"what's for dinner?\" for a shared flat with one poll a day",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node src/bot.js",
+    "groups": "node src/bot.js --list-groups",
+    "smoke": "node src/bot.js --smoke",
+    "simulate": "node scripts/simulate.js",
+    "preview": "node scripts/preview.js",
+    "month": "node scripts/month.js",
+    "compare": "node scripts/compare.js",
+    "health": "node scripts/health.js",
+    "check": "node scripts/check-config.js",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.js\"",
+    "mutation": "node scripts/mutation-check.js",
+    "setup": "node scripts/setup.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/omkar-2002/dinner-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/omkar-2002/dinner-bot/issues"
+  },
+  "homepage": "https://github.com/omkar-2002/dinner-bot#readme",
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "poll",
+    "dinner",
+    "flatmates",
+    "roommates"
+  ]
+}

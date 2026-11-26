@@ -1,0 +1,12 @@
+# docker compose up -d --build     start (and restart on reboot or crash)
+# docker compose logs -f           watch it
+# First run: link WhatsApp once, see docs/HOSTING.md.
+services:
+  dinner-bot:
+    build: .
+    restart: unless-stopped
+    init: true
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ./auth:/app/auth # the WhatsApp login. Private.
+      - ./data:/app/data # history and votes

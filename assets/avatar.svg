@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#FFD66B"/>
+      <stop offset="1" stop-color="#FF9A3C"/>
+    </radialGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8754A"/>
+      <stop offset="1" stop-color="#C9542E"/>
+    </linearGradient>
+    <linearGradient id="curry" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC94A"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="640" fill="url(#bg)"/>
+
+  <!-- steam -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity="0.9">
+    <path d="M180 280 q-20 -28 0 -56 q20 -28 0 -56"/>
+    <path d="M462 280 q-20 -28 0 -56 q20 -28 0 -56"/>
+  </g>
+
+  <!-- chef hat -->
+  <g transform="rotate(-10 320 180)">
+    <rect x="262" y="196" width="116" height="40" rx="10" fill="#FFFFFF" stroke="#3B2A20" stroke-width="8"/>
+    <path d="M268 204 c-48 -4 -60 -70 -14 -84 c6 -44 64 -56 86 -22 c26 -30 84 -16 82 30 c40 14 26 78 -22 76 z"
+          fill="#FFFFFF" stroke="#3B2A20" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- curry surface -->
+  <ellipse cx="320" cy="312" rx="190" ry="44" fill="url(#curry)" stroke="#3B2A20" stroke-width="8"/>
+  <circle cx="250" cy="306" r="11" fill="#4CAF50"/>
+  <circle cx="372" cy="318" r="9" fill="#4CAF50"/>
+  <circle cx="318" cy="298" r="7" fill="#FFFFFF" opacity="0.8"/>
+
+  <!-- bowl -->
+  <path d="M130 312 h380 c0 128 -86 196 -190 196 s-190 -68 -190 -196 z"
+        fill="url(#bowl)" stroke="#3B2A20" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M160 340 c10 60 40 100 80 124" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.35"/>
+
+  <!-- face -->
+  <ellipse cx="262" cy="392" rx="15" ry="19" fill="#3B2A20"/>
+  <ellipse cx="378" cy="392" rx="15" ry="19" fill="#3B2A20"/>
+  <circle cx="267" cy="385" r="5" fill="#FFFFFF"/>
+  <circle cx="383" cy="385" r="5" fill="#FFFFFF"/>
+  <ellipse cx="226" cy="428" rx="22" ry="12" fill="#FF6F91" opacity="0.6"/>
+  <ellipse cx="414" cy="428" rx="22" ry="12" fill="#FF6F91" opacity="0.6"/>
+  <path d="M296 420 q24 26 48 0" fill="none" stroke="#3B2A20" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- vote tick badge -->
+  <g transform="translate(502 474)">
+    <circle r="46" fill="#25D366" stroke="#FFFFFF" stroke-width="9"/>
+    <path d="M-20 2 l13 14 l28 -30" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

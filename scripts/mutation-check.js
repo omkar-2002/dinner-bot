@@ -1,0 +1,188 @@
+// "Don't trust green tests." For each important fix, this puts the old bug back into a
+// throwaway copy of the code and checks that the test suite goes red, and that the test
+// written for that bug is among the failures. Touches nothing in this folder.
+//   npm run mutation
+
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const MUTATIONS = [
+  [
+    'votes on a poll whose send "failed" are thrown away',
+    'src/dinner.js',
+    '    for (const [date, tries] of Object.entries(state.attempts)) {',
+    '    for (const [date, tries] of []) {',
+    'W26 ',
+  ],
+  [
+    'votes on the first of two polls are thrown away',
+    'src/dinner.js',
+    'if (others.length) poll.also = others.map((a) => ({ id: a.id, secret: a.secret }));',
+    '',
+    'W27 ',
+  ],
+  [
+    'the retry after a failed send offers different dishes',
+    'src/dinner.js',
+    '    let picked = prior[0];',
+    '    let picked = null;',
+    'W27b ',
+  ],
+  [
+    'a vote on an old "failed" poll reopens a day that is over',
+    'src/dinner.js',
+    'if (!hit || state.polls[date] || state.history.some((h) => h.date === date)) continue;',
+    'if (!hit || state.polls[date]) continue;',
+    'W29 ',
+  ],
+  [
+    'an unreadable change of vote is passed over in silence',
+    'src/dinner.js',
+    'const unreadableAfter = [...unreadable].filter((d) => voted.has(d))',
+    'const unreadableAfter = [].filter((d) => voted.has(d))',
+    'W30 ',
+  ],
+  ['the real bot sends polls under an id it does not know', 'src/whatsapp.js', 'id ? { messageId: id } : {},', '{},', 'W24 '],
+  [
+    'first-night bug: a failed-decrypt stub is remembered as "seen"',
+    'src/inbox.js',
+    "CIPHERTEXT) return 'unreadable';",
+    "CIPHERTEXT) { seen.add(msg.key.id); return 'unreadable'; }",
+    'W1 ',
+  ],
+  ['an older vote may overwrite a newer one', 'src/dinner.js', 'sentAtMs < poll.voteAt[voterId]', 'false', 'W3 '],
+  [
+    'commands delivered from the offline backlog are dropped',
+    'src/inbox.js',
+    "(type === 'notify' || type === 'append')",
+    "type === 'notify'",
+    'W6 ',
+  ],
+  [
+    'a LID and a phone number are two people',
+    'src/dinner.js',
+    '    if (pn) {\n      for (const lid of',
+    '    if (false) {\n      for (const lid of',
+    'W12 ',
+  ],
+  [
+    "a guest's vote hides the real non-voter",
+    'src/dinner.js',
+    "v.endsWith('@lid') && !(digitsOf(v) in members())).length",
+    '!(digitsOf(v) in members())).length',
+    'W15 ',
+  ],
+  [
+    'an unreadable message is never cleared when its re-send is readable',
+    'src/inbox.js',
+    'if (unread.has(msg.key.id)) {',
+    'if (false) {',
+    'W20 ',
+  ],
+  [
+    '"nobody voted" teasing even when a message was unreadable',
+    'src/messages.js',
+    "unreadable.length ? 'noReadableVotes' : 'nobodyVoted'",
+    "'nobodyVoted'",
+    'W22 ',
+  ],
+  [
+    'a night nobody was told about is recorded as eaten',
+    'src/dinner.js',
+    "        dish: null,\n        reason: state.skipped?.[date] ? 'no-dinner' : 'unannounced',",
+    "        dish: result.dish,\n        reason: state.skipped?.[date] ? 'no-dinner' : 'unannounced',",
+    'E1 ',
+  ],
+  [
+    'a result is announced hours after the deadline',
+    'src/dinner.js',
+    'closing the day quietly`);\n      silent = true;',
+    'closing the day quietly`);',
+    'E5 ',
+  ],
+  [
+    'the cook is messaged late at night when dinner is switched back on',
+    'src/dinner.js',
+    'cookText: cookJid && !tooLateForCook ? cookBody : null,',
+    'cookText: cookJid && !late ? cookBody : null,',
+    'E2 ',
+  ],
+  ['non-voters are teased when the poll itself was late', 'src/dinner.js', 'latePoll: !!poll?.lateStart,', 'latePoll: false,', 'E7 '],
+  [
+    '!change can land on a disabled or not-today dish',
+    'src/dinner.js',
+    'config.dishes.filter((d) => allowedToday(d, date, settings) && !tried.has(d.name))',
+    'config.dishes.filter((d) => !tried.has(d.name))',
+    'E10 ',
+  ],
+  [
+    'a half-sent poll placeholder blocks the poll after a restart',
+    'src/dinner.js',
+    'for (const [d, p] of Object.entries(state.polls)) if (!p.id) delete state.polls[d];',
+    '',
+    'E16 ',
+  ],
+  ['a state file of the wrong shape is accepted', 'src/state.js', 'if (problem) throw new Error(problem);', '', 'E19 '],
+  ['the scheduler runs before the offline backlog is in', 'src/gate.js', 'return now >= readyAt;', 'return true;', 'G1 '],
+  ['streak jokes nag every day', 'src/facts.js', 'const notable = (n) => MILESTONES.has(n);', 'const notable = (n) => n >= 3;', 'M2 '],
+  [
+    'someone who never votes counts as "outvoted"',
+    'src/smart.js',
+    "if (winner && p && p !== 'SKIP' && age <= FAIR_WINDOW)",
+    "if (winner && p !== 'SKIP' && age <= FAIR_WINDOW)",
+    'S6 ',
+  ],
+  ['the smart recommender ignores what people like', 'src/smart.js', 'W.appeal * parts.appeal +', '0 * parts.appeal +', 'S15 '],
+  [
+    'a winner is credited to the wrong people',
+    'src/dinner.js',
+    '      .filter(([, picks]) => picks.includes(dish))\n      .map(([v]) => nameOf(digitsOf(v)));',
+    '      .map(([v]) => nameOf(digitsOf(v)));',
+    'M1 ',
+  ],
+  [
+    'the real bot forgets to connect a handler the tests use',
+    'src/whatsapp.js',
+    '    onUnreadable,\n    onReadable,\n    log,',
+    '    onUnreadable,\n    log,',
+    'W24 ',
+  ],
+  ['the cook gets the wrong headcount', 'src/dinner.js', 'Math.max(1, expectedVoters() - skippers.length)', 'expectedVoters()', 'M1 '],
+];
+
+const work = mkdtempSync(join(tmpdir(), 'dinner-mutation-'));
+for (const dir of ['src', 'test', 'scripts']) cpSync(dir, join(work, dir), { recursive: true });
+for (const f of ['package.json', 'config.example.json']) cpSync(f, join(work, f));
+symlinkSync(join(process.cwd(), 'node_modules'), join(work, 'node_modules'));
+
+const run = () => spawnSync('sh', ['-c', 'node --test test/*.test.js'], { cwd: work, encoding: 'utf8' });
+const failed = (out) => [...out.matchAll(/^not ok \d+ - (.*)$/gm)].map((m) => m[1]);
+
+const clean = run();
+if (clean.status !== 0) {
+  console.log('The suite is not green to begin with; fix that first.');
+  process.exit(1);
+}
+let bad = 0;
+for (const [what, file, find, replace, expect] of MUTATIONS) {
+  const path = join(work, file);
+  const original = readFileSync(path, 'utf8');
+  if (original.split(find).length !== 2) {
+    console.log(`✗ ${what}\n    could not apply: the code it targets has changed (${file})`);
+    bad++;
+    continue;
+  }
+  writeFileSync(path, original.replace(find, replace));
+  const fails = failed(run().stdout);
+  writeFileSync(path, original);
+  const caught = fails.some((name) => name.startsWith(expect));
+  if (!caught) bad++;
+  console.log(
+    `${caught ? '✓' : '✗'} ${what}\n    ${fails.length} test(s) fail${caught ? `, including ${expect.trim()}` : `; expected ${expect.trim()} among them: ${fails.map((f) => f.split(' ')[0]).join(', ') || 'none'}`}`,
+  );
+}
+rmSync(work, { recursive: true, force: true });
+console.log(bad ? `\n${bad} bug(s) put back without the expected test failing.` : `\nAll ${MUTATIONS.length} bugs put back were caught.`);
+process.exit(bad ? 1 : 0);
