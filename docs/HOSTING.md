@@ -84,16 +84,21 @@ Run it from cron a few minutes after `pollAt` and have it notify you, for exampl
 
 ## Updating automatically (continuous deployment)
 
-Tests run on every push (`.github/workflows/ci.yml`). Deploying is deliberately not
-automatic out of the box, because the bot has a login and history that live on your
-machine. The simple, safe version is a nightly pull on the machine itself, at a time
-nobody is voting:
+Every push runs the checks in `.github/workflows/ci.yml`. When they all pass on `main`, CI
+moves a branch called `live` to that commit. The machine running the bot follows `live`:
 
 ```
-0 4 * * *  cd /PATH/TO/dinner-bot && git pull --ff-only && docker compose up -d --build
+git clone --branch live <your repo> dinner-bot     # once, instead of copying the files
+crontab -e
+*/30 * * * *  /PATH/TO/dinner-bot/scripts/deploy.sh >> /PATH/TO/dinner-bot/data/deploy.log 2>&1
 ```
 
-Only pull a branch whose CI is green; never restart between `pollAt` and `decideAt`.
+`scripts/deploy.sh` does nothing if there is no new version, waits if it is between 17:30
+and 19:30 (set `DEPLOY_QUIET_FROM`, `DEPLOY_QUIET_TO` and `DEPLOY_TZ` to match your poll),
+builds the new image before touching the running bot, and stays on the old version if the
+build fails. The machine pulls; GitHub never holds a key to it, so the WhatsApp login is
+not reachable from a leaked CI secret. For a private repo, give the machine a read-only
+deploy key.
 
 ## Two flats
 
