@@ -41,6 +41,15 @@ export function pick(pool, date, slot) {
   return pool[order[n - round * len]];
 }
 
+/**
+ * Like pick, for a slot where a repeat should be as far away as possible: the pool is
+ * walked in one fixed shuffled order, so a line comes back only after every other line
+ * has been used (30 lines = once every 30 days).
+ */
+export function cycle(pool, date, slot) {
+  return pool[shuffled(pool.length, slot)[dayNumber(date) % pool.length]];
+}
+
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** Wording that depends on how many people live in the flat. */
@@ -83,6 +92,42 @@ export const POOLS = {
     '⏰ Deadline hit. *{dish}* tonight{who}',
   ],
   // {missing} {was}
+  // The nudge before the deadline. {tags} = "@number @number" (shown as names), {mins} = "5 minutes".
+  // Every line must be true whether one person is tagged or all of them, and must not claim
+  // anything the bot can't know (that others voted, that someone is online, what will win).
+  remind: [
+    '⏰ {tags} {mins} left. Vote, or eat what the others pick and smile about it.',
+    '{tags} bro, the poll closes in {mins}. No vote, no complaining about dinner. Those are the rules.',
+    '🚨 {tags} last call! {mins}, then the order goes out with or without you.',
+    '{tags} one tap. That is all I ask. {mins} left.',
+    '{tags} the poll is feeling ignored. You have {mins} to fix that.',
+    '🍽️ {tags} dinner gets decided in {mins}. Speak now or chew quietly.',
+    '{tags} vote in the next {mins} or forever hold your plate.',
+    '⏳ {tags} tick tock, {mins}. Even "Skip" is a vote, yaar.',
+    '{tags} {mins} until somebody else chooses your dinner for you.',
+    '📢 {tags} paging you to the poll. {mins} left, the counter closes sharp.',
+    '{tags} bhai, vote kar de. Sirf {mins} bache hain.',
+    '🙏 {tags} one vote, {mins}. The cook is waiting and so am I.',
+    '{tags} no vote in {mins} = no say in dinner. Choose your fate.',
+    '⚠️ {tags} final warning from the management: {mins} to vote.',
+    '{tags} the poll closes in {mins}. I am taking attendance 📝',
+    '🕵️ {tags} missing from the poll. Reward for showing up: a dinner you actually like. {mins} left.',
+    '{tags} democracy needs you for exactly one tap. {mins}.',
+    '🔔 {tags} ding ding. {mins} to vote, then the kitchen takes over.',
+    '{tags} still thinking? The menu is not going to change. {mins} left.',
+    '😤 {tags} do not make me come over there. Vote. {mins}.',
+    '{tags} planning to be hungry later? Then vote now. {mins} on the clock.',
+    '🥄 {tags} {mins} left. Vote now, or take what you get like a guest at a wedding.',
+    '{tags} quick, {mins} left. Your future self at the dinner table will thank you.',
+    '🎯 {tags} one job. One tap. {mins}.',
+    '{tags} bro, if you do not vote in {mins}, you lose the right to say "yeh kya banaya hai".',
+    '⏰ {tags} {mins}. Not voting is also a choice. A bad one.',
+    '{tags} the poll is about to close and it has not heard from you. {mins}.',
+    '🫵 {tags} yes, you. {mins} to vote.',
+    '{tags} it takes two seconds and you have {mins}. The maths is on your side.',
+    '🍛 {tags} dinner waits for no one. Well, it waits {mins}.',
+  ],
+  remindPlain: ['⏰ {tags} the dinner poll closes in {mins}.'],
   missing: [
     'No vote from {missing}.',
     '{missing} ghosted the poll 👻',

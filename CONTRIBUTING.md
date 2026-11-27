@@ -28,8 +28,9 @@ line, ask: is it true in every situation that slot is used in? Is it fair to som
 message WhatsApp failed to deliver? `test/month.test.js` checks a simulated year of
 evenings against what really happened; new wording must pass it.
 
-Also: one poll and one result a day, plus one-line replies to commands. A feature that
-adds a second daily message needs a very good reason.
+Also: one poll and one result a day, a single nudge to people who haven't voted, and
+one-line replies to commands. A feature that adds another daily message needs a very good
+reason.
 
 ## Before you open a pull request
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Five minutes before the poll closes, flatmates who haven't voted are tagged in one message,
+  with a different line every day (`schedule.remindMinutesBefore`, `0` to switch off).
+- `scripts/deploy.sh` and a CI `promote` step: a machine running the bot can follow the
+  `live` branch and update itself after every green build.
+
 ## 1.1.0
 
 - Tests now model how WhatsApp really delivers things (failed decrypts re-sent under the

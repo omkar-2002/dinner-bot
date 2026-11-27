@@ -23,6 +23,7 @@ you control; nothing is sent anywhere except the WhatsApp messages themselves
 |---|---|
 | `pollAt` (say 18:00) | A poll: 3 dishes + Skip. The title names the default: "No votes = Rajma Chawal" |
 | until `decideAt` (18:45) | Vote, change your vote, or take it back |
+| 5 minutes before (18:40) | If someone still hasn't voted, one message tags them. A different line every day. |
 | everyone answered, or `decideAt` | One message: the dish, who picked it, who didn't vote, a grocery reminder. The cook gets their message. |
 
 - **Nobody votes:** the default named in the poll wins.
@@ -89,6 +90,7 @@ Keys starting with `_` are notes and are ignored.
 |---|---|
 | `timeZone` | e.g. `"Asia/Kolkata"`. All times are in this zone, whatever the computer's clock says. |
 | `schedule.pollAt` / `decideAt` | 24-hour times. Base them on when the **cook starts**, not when you eat. |
+| `schedule.remindMinutesBefore` | Minutes before `decideAt` at which non-voters are tagged (default 5; `0` = never). `wording.teaseSkips: false` makes it a plain one-liner. |
 | `schedule.lateLimitMinutes` | After `decideAt` + this, the cook is no longer messaged (default 30). |
 | `groupName` (or `groupJid`) | The group's exact name. `npm run groups` lists ids if two groups share a name. |
 | `members` | `{ "919812345678": "Asha" }`: digits with country code → name. Only members can run commands, close the poll early, or be named. |
@@ -133,7 +135,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 27 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 34 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

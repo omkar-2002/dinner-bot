@@ -8,6 +8,8 @@ import { dueAction, isLate, toMinutes, MIN_POLL_MINUTES } from './schedule.js';
 import * as text from './messages.js';
 import { historyFacts } from './facts.js';
 
+const REMIND_MINUTES = 5; // tag non-voters this long before the poll closes (schedule.remindMinutesBefore)
+const MIN_REMIND_MINUTES = 2; // with less time than this left, a nudge is just noise
 const POLL_RETRY_MS = 3 * 60 * 1000; // after a failed poll send, wait before trying again (it may have gone through)
 const LATE_POLL_MINUTES = 10; // a poll posted this long after pollAt gave people less time: nobody gets teased
 const STALE_RESULT_MINUTES = 120; // this long after the deadline, dinner has been sorted without the bot
@@ -317,6 +319,42 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
     }
   }
 
+  // --- the nudge before the deadline ---
+  /**
+   * A few minutes before the poll closes, tags the flatmates who haven't voted. Once per
+   * poll, and only when the bot is sure who is missing: nobody is tagged if a vote came
+   * from an id it can't match to a member, or if their message arrived but was unreadable.
+   */
+  async function remind(clock) {
+    const before = Number(config.schedule.remindMinutesBefore ?? REMIND_MINUTES);
+    const poll = state.polls[clock.date];
+    if (!(before > 0) || !poll?.id || poll.decided || poll.reminded || poll.lateStart) return;
+    if (state.skipped?.[clock.date] || state.history.some((h) => h.date === clock.date)) return;
+    const left = toMinutes(config.schedule.decideAt) - clock.minutes;
+    if (left > before || left < MIN_REMIND_MINUTES) return;
+
+    const voted = new Set(Object.keys(poll.votes).map(digitsOf));
+    if (Object.keys(poll.votes).some((v) => v.endsWith('@lid') && !(digitsOf(v) in members()))) return;
+    const unread = new Set(
+      Object.entries(poll.unreadable ?? {})
+        .filter(([, v]) => isUnread(v))
+        .map(([k]) => digitsOf(k)),
+    );
+    const missing = Object.keys(members()).filter((d) => !voted.has(d) && !unread.has(d));
+    if (!missing.length) return;
+
+    // Mark first: a nudge sent twice is worse than one lost to a failed send.
+    poll.reminded = true;
+    trySave();
+    const body = text.reminder(missing, left, clock.date, config.wording?.teaseSkips !== false);
+    try {
+      await chat.sendText(group(), body, { mentions: missing.map((d) => `${d}@s.whatsapp.net`) });
+      log(`[${clock.date}] reminded ${missing.length} who had not voted, ${left} min before the deadline`);
+    } catch (err) {
+      log(`[${clock.date}] reminder could not be sent: ${err.message}`);
+    }
+  }
+
   // --- deciding ---
   const deciding = new Set(); // an early decision (last vote) and a tick must not both run
 
@@ -519,6 +557,8 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         trySave();
         await flush(entry);
       }
+
+      await remind(clock);
 
       const action = dueAction(clock, state, config.schedule);
       if (action === 'post') await postPoll(clock.date, clock);

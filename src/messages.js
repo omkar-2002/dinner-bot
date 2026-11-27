@@ -1,6 +1,6 @@
 // Every message the bot sends is assembled here; the wording pools live in lines.js.
 
-import { POOLS, pick, fill, joinNames, countWords } from './lines.js';
+import { POOLS, pick, cycle, fill, joinNames, countWords } from './lines.js';
 export { to12h };
 
 function to12h(hhmm) {
@@ -200,6 +200,17 @@ export const changeLimit = "That's 3 changes already. Sort it out with the cook 
 export const skipAck = (who) => (who ? `👍 Noted, ${who}'s out tonight.` : "👍 Noted, you're out tonight.");
 export const unskipMe = (who) => (who ? `👍 ${who}'s back in for dinner.` : "👍 You're back in for dinner.");
 export const unskipAck = '👍 Dinner poll back on.';
+/**
+ * The nudge before the deadline. `missing`: phone digits of members who haven't voted; each
+ * is written as "@<digits>", which WhatsApp shows as that person's name when they are tagged.
+ */
+export function reminder(missing, minutesLeft, date, tease = true) {
+  const tags = missing.map((d) => `@${d}`).join(' ');
+  const mins = `${minutesLeft} minute${minutesLeft === 1 ? '' : 's'}`;
+  const line = tease ? cycle(POOLS.remind, date, 'remind') : POOLS.remindPlain[0];
+  return fill(line, { tags, mins });
+}
+
 export const noDinnerAck = '👍 No dinner tonight for anyone. (!unskip to undo)';
 // --- !why and !want ---
 const whyOne = (dish, w, nameOf, isDefault) => {

@@ -2,6 +2,7 @@
 // Exposes a small `chat` object plus callbacks for votes and text messages.
 
 import makeWASocket, { DisconnectReason, useMultiFileAuthState, proto, generateMessageIDV2 } from 'baileys';
+import { tagsForGroup } from './mentions.js';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import { createInbox } from './inbox.js';
@@ -57,8 +58,19 @@ export async function connectWhatsApp(opts) {
       );
       return { id: sent.key.id, message: sent.message };
     },
-    async sendText(jid, body) {
-      await sock.sendMessage(jid, { text: body });
+    /** mentions: phone-number ids of people to tag; the text carries "@<their number>" for each. */
+    async sendText(jid, body, { mentions = [] } = {}) {
+      if (!mentions.length) {
+        await sock.sendMessage(jid, { text: body });
+        return;
+      }
+      let tagged = { text: body, mentions };
+      try {
+        tagged = tagsForGroup((await sock.groupMetadata(jid)).participants, body, mentions);
+      } catch (err) {
+        log(`could not look up the group's members for tagging (sending anyway): ${err.message}`);
+      }
+      await sock.sendMessage(jid, tagged);
     },
     sock: () => sock,
   };

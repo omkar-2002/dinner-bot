@@ -9,6 +9,49 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
+  ['the reminder nags again on every tick', 'src/dinner.js', '    poll.reminded = true;\n', '', 'R1 '],
+  [
+    'the reminder tags someone whose message was unreadable',
+    'src/dinner.js',
+    'filter((d) => !voted.has(d) && !unread.has(d));',
+    'filter((d) => !voted.has(d));',
+    'R5 ',
+  ],
+  [
+    'the reminder guesses who is missing when a voter cannot be matched',
+    'src/dinner.js',
+    "    if (Object.keys(poll.votes).some((v) => v.endsWith('@lid') && !(digitsOf(v) in members()))) return;\n",
+    '',
+    'R6 ',
+  ],
+  [
+    'the reminder always says the configured minutes, even when less is left',
+    'src/dinner.js',
+    'text.reminder(missing, left, clock.date',
+    'text.reminder(missing, before, clock.date',
+    'R7 ',
+  ],
+  [
+    'the reminder fires on a poll that went out late',
+    'src/dinner.js',
+    '|| poll.reminded || poll.lateStart) return;',
+    '|| poll.reminded) return;',
+    'R8 ',
+  ],
+  [
+    'the real bot sends the reminder without tagging anyone',
+    'src/whatsapp.js',
+    'await sock.sendMessage(jid, tagged);',
+    'await sock.sendMessage(jid, { text: tagged.text });',
+    'R14 ',
+  ],
+  [
+    'a tag uses the phone number in a group that uses private ids',
+    'src/mentions.js',
+    'if (!p || p.id === jid) return jid;',
+    'return jid;',
+    'R13 ',
+  ],
   [
     'votes on a poll whose send "failed" are thrown away',
     'src/dinner.js',

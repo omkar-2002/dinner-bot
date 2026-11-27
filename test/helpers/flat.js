@@ -103,12 +103,12 @@ export function makeFlat({
       }
       return { id, message: { pollCreationMessage: { name: title, options: options.map((o) => ({ optionName: o })) } } };
     },
-    async sendText(jid, body) {
+    async sendText(jid, body, opts = {}) {
       if (failSend.text > 0) {
         failSend.text--;
         throw new Error('send timed out');
       }
-      sent.push({ to: jid, kind: 'text', body, at: now });
+      sent.push({ to: jid, kind: 'text', body, at: now, mentions: opts.mentions ?? [] });
     },
   };
 

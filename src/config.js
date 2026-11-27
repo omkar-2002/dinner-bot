@@ -29,6 +29,8 @@ export function validateConfig(config) {
     if (minutes(s.decideAt) - minutes(s.pollAt) < 15) {
       errors.push(`schedule: decideAt (${s.decideAt}) must be at least 15 minutes after pollAt (${s.pollAt}), on the same day`);
     }
+    if (s.remindMinutesBefore != null && !(Number(s.remindMinutesBefore) >= 0 && Number(s.remindMinutesBefore) <= 60))
+      errors.push('schedule.remindMinutesBefore must be a number of minutes from 0 (no reminder) to 60');
     if (s.lateLimitMinutes != null && !(Number(s.lateLimitMinutes) >= 0))
       errors.push('schedule.lateLimitMinutes must be a number of minutes');
   }
