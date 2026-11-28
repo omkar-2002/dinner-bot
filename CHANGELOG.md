@@ -2,6 +2,8 @@
 
 ## 1.3.0
 
+- `!tonight <dish>`: the flat has agreed, so no vote. Closes the poll, announces the dish and
+  tells the cook; after a result it replaces the dish and the cook hears a change of plan.
 - `!shuffle`: a different set of dishes for today. Before the poll goes out it just changes
   what the poll will offer; after, a new poll replaces the old one (dish votes on the old
   poll are void, skips carry over). Twice a night at most, not in the last 10 minutes.

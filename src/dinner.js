@@ -746,6 +746,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
      *   !unskip    undo my !skip, or undo !nodinner
      *   !nodinner  nobody's eating tonight: no poll, no cook message
      *   !change    groceries missing? switch tonight's dish to the next best one
+     *   !tonight X we've agreed on X: close the poll, announce it, tell the cook
      *   !shuffle   offer a different set of dishes today (twice a night at most)
      */
     async handleCommand(message, clock, senderId, { aliases = [] } = {}) {
@@ -827,6 +828,59 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         return text.noDinnerAck;
       }
       if (cmd === '!shuffle') return shuffle(date, clock);
+      if (cmd === '!tonight') {
+        // The flat has agreed on a dish: no vote needed. Works before, during and after the poll.
+        if (!rest) return text.tonightHow;
+        const menu = config.dishes.filter((d) => d.enabled !== false);
+        const byName = menu.filter((d) => d.name.toLowerCase().includes(rest));
+        const found = byName.length ? byName : menu.filter((d) => matches(d, rest));
+        if (!found.length) return text.wantUnknown(rest);
+        if (found.length > 1) return text.tonightWhich(found.map((d) => d.name)); // never guess what gets cooked
+        const dish = found[0].name;
+        const tellCook = !!cookJid && !isLate(clock, config.schedule);
+        if (done) {
+          if (!done.announced) return text.changeBusy;
+          if (done.dish === dish) return text.tonightAlready(dish);
+          if ((done.changedFrom?.length ?? 0) >= 3) return text.changeLimit;
+          const eating = done.eating ?? expectedVoters();
+          if (tellCook) {
+            // A cook who was told another dish (or "no dinner") hears it as a change of plan.
+            const told = done.cookSent || done.cookText;
+            done.cookText = told
+              ? text.cookChange(dish, eating, config.cookAddress, config.cook)
+              : text.cookText(dish, eating, config.cookAddress, date, config.cook);
+            done.cookSent = false;
+          }
+          if (done.dish) done.changedFrom = [...(done.changedFrom ?? []), done.dish];
+          done.dish = dish;
+          done.reason = 'chosen';
+          done.eating = eating;
+          trySave();
+          await flush(done);
+          return text.tonightSet(dish, who, { changed: true, cookTold: tellCook && done.cookSent });
+        }
+        if (deciding.has(date) || (poll && !poll.id)) return text.changeBusy;
+        const out = poll?.id ? skippersOf(poll) : preSkippers(date);
+        const eating = Math.max(1, expectedVoters() - out.length);
+        delete state.skipped[date]; // naming a dish switches a called-off dinner back on
+        const entry = {
+          date,
+          dish,
+          reason: 'chosen',
+          counts: {},
+          eating,
+          groupText: text.tonightSet(dish, who, { cookTold: tellCook }),
+          announced: false,
+          cookText: tellCook ? text.cookText(dish, eating, config.cookAddress, date, config.cook) : null,
+          cookSent: false,
+        };
+        state.history.push(entry);
+        if (poll) poll.decided = true;
+        trySave();
+        log(`[${date}] set by command: ${dish}`);
+        await flush(entry);
+        return null;
+      }
       if (cmd === '!change') {
         if (!done) return text.changeTooSoon(text.to12h(config.schedule.decideAt));
         if (!done.dish) return null; // nobody's eating

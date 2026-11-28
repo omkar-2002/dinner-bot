@@ -10,6 +10,34 @@ import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
   [
+    '!tonight guesses between two dishes that match',
+    'src/dinner.js',
+    '        if (found.length > 1) return text.tonightWhich(found.map((d) => d.name)); // never guess what gets cooked\n',
+    '',
+    'T4 ',
+  ],
+  [
+    'a dish set with !tonight is voted over at the deadline',
+    'src/dinner.js',
+    '        state.history.push(entry);\n        if (poll) poll.decided = true;\n        trySave();\n        log(`[${date}] set by command',
+    '        trySave();\n        log(`[${date}] set by command',
+    'T1 ',
+  ],
+  [
+    '!tonight cooks for people who said they are not eating',
+    'src/dinner.js',
+    'const eating = Math.max(1, expectedVoters() - out.length);\n        delete',
+    'const eating = expectedVoters();\n        delete',
+    'T2 ',
+  ],
+  [
+    'the cook is not told when !tonight replaces an announced dish',
+    'src/dinner.js',
+    '            done.cookSent = false;\n          }\n          if (done.dish) done.changedFrom',
+    '          }\n          if (done.dish) done.changedFrom',
+    'T3 ',
+  ],
+  [
     'a shuffle offers dishes that were already offered today',
     'src/dinner.js',
     'const tried = new Set(state.shuffles[date]?.tried ?? []);',

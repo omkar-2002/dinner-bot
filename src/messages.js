@@ -237,6 +237,13 @@ export const wantAck = (who, dish, smart) =>
     ? `👍 Noted${who ? `, ${who}` : ''}. *${dish}* goes into the next poll it's allowed in.`
     : `👍 Noted${who ? `, ${who}` : ''}: *${dish}*. (Requests only shape the poll with "strategy": "smart" in config.)`;
 
+// --- !tonight ---
+export const tonightHow = 'Say which dish, e.g. "!tonight pav bhaji".';
+export const tonightWhich = (names) => `Which one? ${names.map((n) => `*${n}*`).join(' / ')}. Say a bit more of the name.`;
+export const tonightAlready = (dish) => `*${dish}* is already tonight's dish.`;
+export const tonightSet = (dish, who, { changed = false, cookTold = false } = {}) =>
+  `✅ ${changed ? 'Changed. Tonight' : 'Tonight'}: *${dish}*${who ? ` (${who}'s call)` : ''}.${changed ? '' : ' No vote needed.'}${cookTold ? '' : "\nI haven't told the cook, please message them."}`;
+
 // --- !shuffle ---
 export const shuffled = (skipsKept, last) =>
   `🔀 New poll is up 👆 Votes on the old one don't count, so vote again.${skipsKept ? ' Skips still stand.' : ''}${last ? ' That was the last shuffle for tonight.' : ''}`;
@@ -252,7 +259,7 @@ export const shuffleRaced = 'Everyone had already voted, so that result stands. 
 
 export const stillOff = 'Dinner is still off for the whole flat tonight though (!nodinner). Send !unskip again to switch it back on.';
 export const help =
-  "🍽️ !skip = I'm not eating tonight · !unskip = undo · !nodinner = nobody's eating · !change = groceries missing, pick the next dish · !shuffle = different options today · !want paneer = put it in the next poll · !why = why these options";
+  "🍽️ !skip = I'm not eating tonight · !unskip = undo · !nodinner = nobody's eating · !change = groceries missing, pick the next dish · !tonight pav bhaji = we've agreed, make this · !shuffle = different options today · !want paneer = put it in the next poll · !why = why these options";
 export const noDishes = (weekday) =>
   `🤷 No dinner poll today: nothing on the dish list is allowed on a ${WEEKDAY_NAMES[weekday] ?? weekday}. Dinner's on you tonight; someone please fix the dish list.`;
 const WEEKDAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
