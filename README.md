@@ -40,6 +40,7 @@ you control; nothing is sent anywhere except the WhatsApp messages themselves
 | `!unskip` | Undo my skip, or undo `!nodinner` |
 | `!nodinner` | Nobody's eating tonight: no poll, no result |
 | `!change` | Groceries missing: switch to the next-best dish and tell the cook (3 times a night at most) |
+| `!shuffle` | Different options today. Before the poll: silently. After: a new poll replaces the old one, dish votes on the old one are void, skips stand. Twice a night at most, not in the last 10 minutes. |
 | `!want paneer` | Put a dish in the next poll it's allowed in (needs `"strategy": "smart"`) |
 | `!why` | Why were today's options chosen? |
 | `!help` | This list |
@@ -135,7 +136,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 34 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 40 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

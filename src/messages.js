@@ -237,9 +237,22 @@ export const wantAck = (who, dish, smart) =>
     ? `👍 Noted${who ? `, ${who}` : ''}. *${dish}* goes into the next poll it's allowed in.`
     : `👍 Noted${who ? `, ${who}` : ''}: *${dish}*. (Requests only shape the poll with "strategy": "smart" in config.)`;
 
+// --- !shuffle ---
+export const shuffled = (skipsKept, last) =>
+  `🔀 New poll is up 👆 Votes on the old one don't count, so vote again.${skipsKept ? ' Skips still stand.' : ''}${last ? ' That was the last shuffle for tonight.' : ''}`;
+export const shufflePlanned = "🔀 Shuffled. Tonight's poll will have a different set of dishes.";
+export const shuffleLimit = (max) => `That's ${max} shuffles already tonight. Pick from what's there 😅`;
+export const shuffleTooLate = 'Too close to the deadline to shuffle now.';
+export const shuffleDecided = (dish) => `Tonight is already decided: *${dish}*. Groceries missing? Use !change.`;
+export const shuffleOff = "Dinner's off tonight (!nodinner). Send !unskip first.";
+export const shuffleBusy = "Still sending tonight's poll, try !shuffle again in a few minutes.";
+export const shuffleNone = 'Not enough other dishes on the list today to shuffle.';
+export const shuffleFailed = "Couldn't post a new poll, so the current one stands. If a second poll shows up anyway, ignore it.";
+export const shuffleRaced = 'Everyone had already voted, so that result stands. Please ignore the new poll.';
+
 export const stillOff = 'Dinner is still off for the whole flat tonight though (!nodinner). Send !unskip again to switch it back on.';
 export const help =
-  "🍽️ !skip = I'm not eating tonight · !unskip = undo · !nodinner = nobody's eating · !change = groceries missing, pick the next dish · !want paneer = put it in the next poll · !why = why these options";
+  "🍽️ !skip = I'm not eating tonight · !unskip = undo · !nodinner = nobody's eating · !change = groceries missing, pick the next dish · !shuffle = different options today · !want paneer = put it in the next poll · !why = why these options";
 export const noDishes = (weekday) =>
   `🤷 No dinner poll today: nothing on the dish list is allowed on a ${WEEKDAY_NAMES[weekday] ?? weekday}. Dinner's on you tonight; someone please fix the dish list.`;
 const WEEKDAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };

@@ -12,6 +12,7 @@ const REMIND_MINUTES = 5; // tag non-voters this long before the poll closes (sc
 const MIN_REMIND_MINUTES = 2; // with less time than this left, a nudge is just noise
 const POLL_RETRY_MS = 3 * 60 * 1000; // after a failed poll send, wait before trying again (it may have gone through)
 const LATE_POLL_MINUTES = 10; // a poll posted this long after pollAt gave people less time: nobody gets teased
+const MAX_SHUFFLES = 2; // !shuffle this many times a night; each one puts another poll in the group
 const STALE_RESULT_MINUTES = 120; // this long after the deadline, dinner has been sorted without the bot
 
 /**
@@ -32,6 +33,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   // Poll sends that threw. A "failed" send can still have reached the group, so the id and
   // secret of each are kept: votes on such a poll must count, not vanish.
   state.attempts ??= {};
+  state.shuffles ??= {}; // date -> { n, tried: dishes already offered that day }, see !shuffle
   state.wants ??= {}; // member digits -> { dish, askedOn }: explicit requests (!want)
   // Older history has no record of what was offered or who picked what; the smart
   // recommender learns from that, so fill it in from the polls we still have.
@@ -140,13 +142,16 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   }
   /** { options, fallback, why? } for `date`. settings.strategy: 'classic' (default) or 'smart'. */
   function suggest(date) {
-    if (settings.strategy !== 'smart') return pickOptions(config.dishes, state.history, date, settings, offered());
+    // After a !shuffle, what was offered earlier today is off the table.
+    const tried = new Set(state.shuffles[date]?.tried ?? []);
+    const dishes = tried.size ? config.dishes.filter((d) => !tried.has(d.name)) : config.dishes;
+    if (settings.strategy !== 'smart') return pickOptions(dishes, state.history, date, settings, offered());
     const wants = Object.entries(state.wants)
       .filter(([, w]) => daysSinceAsked(w, date) <= 7)
       .sort(([, a], [, b]) => (a.askedOn < b.askedOn ? -1 : 1))
       .map(([who, w]) => ({ who, dish: w.dish }));
     return recommendSmart({
-      dishes: config.dishes,
+      dishes,
       history: state.history,
       today: date,
       settings,
@@ -319,6 +324,86 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
     }
   }
 
+  // --- !shuffle ---
+  const shuffling = new Set(); // one shuffle per day at a time
+
+  /**
+   * Swaps today's options for a different set. Before the poll goes out that is silent;
+   * once it is out, WhatsApp can't edit a poll, so a new one is posted and it replaces the
+   * old one: dish votes on the old poll are void, skips carry over. Returns the reply.
+   */
+  async function shuffle(date, clock) {
+    const done = state.history.find((h) => h.date === date);
+    if (done) return done.dish ? text.shuffleDecided(done.dish) : text.tooLate(null, done.cookSent);
+    if (state.skipped?.[date]) return text.shuffleOff;
+    const poll = state.polls[date];
+    if ((poll && !poll.id) || state.attempts[date]?.length || shuffling.has(date)) return text.shuffleBusy;
+    const before = state.shuffles[date];
+    const used = before ?? { n: 0, tried: [] };
+    if (used.n >= MAX_SHUFFLES) return text.shuffleLimit(MAX_SHUFFLES);
+    const left = toMinutes(config.schedule.decideAt) - clock.minutes;
+    if (left < MIN_POLL_MINUTES) return text.shuffleTooLate;
+
+    const restore = () => {
+      state.shuffles = before ? { [date]: before } : {};
+    };
+    let picked = null;
+    try {
+      const current = poll?.options ?? suggest(date).options;
+      state.shuffles = { [date]: { n: used.n + 1, tried: [...new Set([...used.tried, ...current])] } };
+      picked = suggest(date);
+    } catch {
+      picked = null; // nothing (else) may be cooked today
+    }
+    if (!picked || picked.options.length < 2) {
+      restore();
+      return text.shuffleNone;
+    }
+    if (!poll) {
+      trySave();
+      log(`[${date}] shuffled before the poll: it will offer ${picked.options.join(' | ')}`);
+      return text.shufflePlanned;
+    }
+
+    const { options, fallback, why } = picked;
+    const secret = randomBytes(32);
+    const id = chat.newPollId?.() ?? null;
+    let sent;
+    shuffling.add(date);
+    try {
+      sent = await chat.sendPoll(group(), text.pollTitle({ fallback }, config.schedule), [...options, poll.skipOption], secret, id);
+    } catch (err) {
+      restore(); // a shuffle that didn't happen doesn't use up a turn
+      trySave();
+      log(`[${date}] shuffle: the new poll could not be sent, keeping the old one: ${err.message}`);
+      return text.shuffleFailed;
+    } finally {
+      shuffling.delete(date);
+    }
+    // The last vote on the old poll may have closed the day while the new one was being sent.
+    if (state.polls[date] !== poll || poll.decided || state.history.some((h) => h.date === date)) {
+      log(`[${date}] shuffle: the day was decided while the new poll was being sent`);
+      return text.shuffleRaced;
+    }
+    const lateStart = !!poll.lateStart || clock.minutes > toMinutes(config.schedule.pollAt) + LATE_POLL_MINUTES;
+    const out = skippersOf(poll); // not eating is not eating, whatever the dishes are
+    const fresh = openPoll(date, {
+      id: sent.id,
+      message: sent.message,
+      secret,
+      options,
+      fallback,
+      skipOption: poll.skipOption,
+      why,
+      lateStart,
+    });
+    for (const voter of out) fresh.votes[voter] = [fresh.skipOption];
+    fresh.shuffled = used.n + 1;
+    trySave();
+    log(`[${date}] shuffled, new poll posted: ${options.join(' | ')} (fallback ${fallback})`);
+    return text.shuffled(out.length > 0, used.n + 1 >= MAX_SHUFFLES);
+  }
+
   // --- the nudge before the deadline ---
   /**
    * A few minutes before the poll closes, tags the flatmates who haven't voted. Once per
@@ -328,7 +413,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   async function remind(clock) {
     const before = Number(config.schedule.remindMinutesBefore ?? REMIND_MINUTES);
     const poll = state.polls[clock.date];
-    if (!(before > 0) || !poll?.id || poll.decided || poll.reminded || poll.lateStart) return;
+    if (!(before > 0) || !poll?.id || poll.decided || poll.reminded || (poll.lateStart && !poll.shuffled)) return;
     if (state.skipped?.[clock.date] || state.history.some((h) => h.date === clock.date)) return;
     const left = toMinutes(config.schedule.decideAt) - clock.minutes;
     if (left > before || left < MIN_REMIND_MINUTES) return;
@@ -661,6 +746,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
      *   !unskip    undo my !skip, or undo !nodinner
      *   !nodinner  nobody's eating tonight: no poll, no cook message
      *   !change    groceries missing? switch tonight's dish to the next best one
+     *   !shuffle   offer a different set of dishes today (twice a night at most)
      */
     async handleCommand(message, clock, senderId, { aliases = [] } = {}) {
       if (senderId) senderId = sameWho(senderId, aliases);
@@ -740,6 +826,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         trySave();
         return text.noDinnerAck;
       }
+      if (cmd === '!shuffle') return shuffle(date, clock);
       if (cmd === '!change') {
         if (!done) return text.changeTooSoon(text.to12h(config.schedule.decideAt));
         if (!done.dish) return null; // nobody's eating

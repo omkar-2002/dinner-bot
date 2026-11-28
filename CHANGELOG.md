@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- `!shuffle`: a different set of dishes for today. Before the poll goes out it just changes
+  what the poll will offer; after, a new poll replaces the old one (dish votes on the old
+  poll are void, skips carry over). Twice a night at most, not in the last 10 minutes.
+
 ## 1.2.0
 
 - Five minutes before the poll closes, flatmates who haven't voted are tagged in one message,

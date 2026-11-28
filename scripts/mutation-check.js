@@ -9,6 +9,36 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
+  [
+    'a shuffle offers dishes that were already offered today',
+    'src/dinner.js',
+    'const tried = new Set(state.shuffles[date]?.tried ?? []);',
+    'const tried = new Set();',
+    'F1 ',
+  ],
+  [
+    'a shuffle forgets who said they are not eating',
+    'src/dinner.js',
+    '    for (const voter of out) fresh.votes[voter] = [fresh.skipOption];\n',
+    '',
+    'F3 ',
+  ],
+  ['the menu can be shuffled all evening', 'src/dinner.js', 'if (used.n >= MAX_SHUFFLES) return', 'if (false) return', 'F4 '],
+  ['a shuffle minutes before the deadline', 'src/dinner.js', 'if (left < MIN_POLL_MINUTES) return text.shuffleTooLate;', '', 'F6 '],
+  [
+    'a shuffle whose poll could not be sent uses up a turn',
+    'src/dinner.js',
+    "      restore(); // a shuffle that didn't happen doesn't use up a turn\n",
+    '',
+    'F7 ',
+  ],
+  [
+    'nobody is reminded after a late shuffle',
+    'src/dinner.js',
+    '(poll.lateStart && !poll.shuffled)) return;',
+    '(poll.lateStart)) return;',
+    'F9 ',
+  ],
   ['the reminder nags again on every tick', 'src/dinner.js', '    poll.reminded = true;\n', '', 'R1 '],
   [
     'the reminder tags someone whose message was unreadable',
@@ -34,8 +64,8 @@ const MUTATIONS = [
   [
     'the reminder fires on a poll that went out late',
     'src/dinner.js',
-    '|| poll.reminded || poll.lateStart) return;',
-    '|| poll.reminded) return;',
+    '(poll.lateStart && !poll.shuffled)) return;',
+    '(false)) return;',
     'R8 ',
   ],
   [

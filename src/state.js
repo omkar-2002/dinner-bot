@@ -14,7 +14,7 @@ function shapeProblem(s) {
   if ('history' in s && !(Array.isArray(s.history) && s.history.every((h) => isObject(h) && typeof h.date === 'string'))) {
     return 'history is not a list of days';
   }
-  for (const key of ['polls', 'skipped', 'names', 'preSkips', 'aliases', 'attempts']) {
+  for (const key of ['polls', 'skipped', 'names', 'preSkips', 'aliases', 'attempts', 'shuffles']) {
     if (key in s && !isObject(s[key])) return `${key} is not an object`;
   }
   if (Object.values(s.polls ?? {}).some((p) => !isObject(p) || !Array.isArray(p.options) || !isObject(p.votes ?? {}))) {
