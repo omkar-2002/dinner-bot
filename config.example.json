@@ -1,5 +1,5 @@
 {
-  "_readme": "Copy to config.json and edit. Times are 24-hour in timeZone. Every key starting with _ is a note and is ignored. See README.md for what each setting does.",
+  "_readme": "Copy to config.json and edit. Times are 24-hour in timeZone. Every key starting with _ is a note and is ignored. See docs/CONFIGURATION.md for what each setting does.",
   "timeZone": "Asia/Kolkata",
   "schedule": {
     "pollAt": "18:00",
