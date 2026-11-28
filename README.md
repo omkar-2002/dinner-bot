@@ -5,7 +5,7 @@
 <h1 align="center">Dinner Bot</h1>
 
 <p align="center">
-  <b>"What should we make today?" Asked once. Answered by 6:45.</b><br>
+  <b>"What should we make today?" Asked once. Answered on time, every evening.</b><br>
   A WhatsApp flatmate who runs the dinner vote, settles it, and tells the cook.
 </p>
 
@@ -26,12 +26,31 @@
 
 | | |
 |---|---|
-| **6:00** | 🗳️ A poll lands in your group: three dishes and "Skip". |
-| **6:40** | 🔔 Anyone who hasn't voted gets tagged. A different line every day. |
-| **6:45** | ✅ One message with the winner. The cook gets the dish, the headcount and the address. |
+| **Poll time** | 🗳️ A poll lands in your group: a few dishes and "Skip". |
+| **A few minutes before it closes** | 🔔 Anyone who hasn't voted gets tagged. A different line every day. |
+| **Deadline** | ✅ One message with the winner. The cook gets the dish, the headcount and the address. |
 
 Everyone voted early? It closes early. Nobody voted? The default named in the poll wins.
-All times are yours to set.
+
+## Make it yours
+
+Nothing is fixed. The screenshots show one flat's choices (poll at 6:00, result at 6:45);
+yours live in `config.json`:
+
+```json
+"schedule": { "pollAt": "19:00", "decideAt": "19:45", "remindMinutesBefore": 5 }
+```
+
+| You choose | For example |
+|---|---|
+| ⏰ When the poll opens and closes | 7:00 and 7:45, or whenever your cook starts |
+| 🔔 When the nudge goes out | 10 minutes before, or never |
+| 🍛 The menu | Your dishes, how many per poll, how soon one may repeat |
+| 🗓️ The rules | Which dish on which day, fasts, festivals, seasons |
+| 🗣️ The voice | Cook's language, teasing on or off |
+| 🌍 The time zone | Wherever your flat is |
+
+`npm run setup` asks for the basics. [Every setting](docs/CONFIGURATION.md).
 
 ## What it's good at
 
