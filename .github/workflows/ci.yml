@@ -1,7 +1,10 @@
-# Runs on every push and pull request. Fully offline: no WhatsApp login exists in CI,
+# Runs on every push to main and every pull request. Fully offline: no WhatsApp login exists in CI,
 # and nothing here connects to WhatsApp.
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
