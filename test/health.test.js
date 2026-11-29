@@ -21,6 +21,18 @@ test('H1 healthy when the heartbeat is fresh and connected', () => {
   const now = ist('2026-12-01', '12:00');
   assert.deepEqual(judge(beat(now), config, now), []);
 });
+test('H4 a day off or a called-off night is healthy with no poll and no result', () => {
+  const sunday = { ...config, schedule: { ...config.schedule, offDays: ['sun'] } };
+  for (const t of ['18:10', '19:00']) {
+    const at = ist('2026-12-06', t);
+    assert.deepEqual(judge(beat(at, { today: '2026-12-06' }), sunday, at), [], `Sunday ${t}`);
+    assert.match(judge(beat(at, { today: '2026-12-06', pollPosted: t === '19:00' }), config, at)[0], /poll has not gone out|no result/);
+  }
+  const late = ist('2026-12-01', '19:00');
+  assert.deepEqual(judge(beat(late, { pollPosted: true, off: true }), config, late), [], '!nodinner after the poll went out');
+  const down = ist('2026-12-06', '19:00');
+  assert.match(judge(beat(new Date(down - 600_000), { today: '2026-12-06' }), sunday, down)[0], /not running/, 'still alive-checked');
+});
 test('H2 a stale heartbeat means the bot is not running', () => {
   const now = ist('2026-12-01', '12:00');
   assert.match(judge(beat(new Date(now - 600_000)), config, now)[0], /not running/);

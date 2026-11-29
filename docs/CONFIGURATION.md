@@ -53,7 +53,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 47 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 48 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

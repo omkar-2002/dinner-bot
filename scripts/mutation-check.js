@@ -9,6 +9,13 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
+  [
+    'the health check cries wolf on a day off',
+    'src/health.js',
+    'if (health.today === clock.date && age < 120 && !quiet) {',
+    'if (health.today === clock.date && age < 120) {',
+    'H4 ',
+  ],
   ['a poll goes out on a day off', 'src/dinner.js', '      if (isOffDay(clock.date)) return null;\n', '', 'O1 '],
   [
     'a command switches dinner on during a day off',

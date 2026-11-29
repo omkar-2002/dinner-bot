@@ -197,6 +197,7 @@ if (!args.has('--smoke') && !args.has('--list-groups')) {
           connected: ready,
           today: date,
           pollPosted: !!state.polls[date]?.id,
+          off: !!state.skipped?.[date], // !nodinner: no poll or result is expected
           decided: !!entry,
           announced: entry ? entry.announced !== false : false,
           cookPending: !!(entry?.cookText && entry.cookSent === false),
