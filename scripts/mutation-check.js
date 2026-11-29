@@ -9,6 +9,21 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
+  ['a poll goes out on a day off', 'src/dinner.js', '      if (isOffDay(clock.date)) return null;\n', '', 'O1 '],
+  [
+    'a command switches dinner on during a day off',
+    'src/dinner.js',
+    "if (isOffDay(date) && ['!skip', '!unskip', '!nodinner', '!shuffle', '!tonight', '!change'].includes(cmd)) {",
+    'if (false) {',
+    'O2 ',
+  ],
+  [
+    'a misspelt day off is accepted and silently ignored',
+    'src/config.js',
+    'if (!Array.isArray(off) || off.some((d) => !days.includes(String(d).toLowerCase().slice(0, 3))))',
+    'if (!Array.isArray(off))',
+    'O4 ',
+  ],
   [
     '!tonight guesses between two dishes that match',
     'src/dinner.js',

@@ -211,6 +211,7 @@ export function reminder(missing, minutesLeft, date, tease = true) {
   return fill(line, { tags, mins });
 }
 
+export const dayOff = (weekday) => `${WEEKDAY_NAMES[weekday] ?? weekday} is a day off: no poll, and the cook isn't messaged.`;
 export const noDinnerAck = '👍 No dinner tonight for anyone. (!unskip to undo)';
 // --- !why and !want ---
 const whyOne = (dish, w, nameOf, isDefault) => {

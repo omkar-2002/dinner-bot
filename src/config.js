@@ -31,6 +31,12 @@ export function validateConfig(config) {
     }
     if (s.remindMinutesBefore != null && !(Number(s.remindMinutesBefore) >= 0 && Number(s.remindMinutesBefore) <= 60))
       errors.push('schedule.remindMinutesBefore must be a number of minutes from 0 (no reminder) to 60');
+    const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const off = s.offDays ?? [];
+    if (!Array.isArray(off) || off.some((d) => !days.includes(String(d).toLowerCase().slice(0, 3))))
+      errors.push('schedule.offDays must be a list of weekdays, like ["sun"]');
+    else if (new Set(off.map((d) => String(d).toLowerCase().slice(0, 3))).size >= 7)
+      errors.push('schedule.offDays lists every day of the week, so the bot would never run');
     if (s.lateLimitMinutes != null && !(Number(s.lateLimitMinutes) >= 0))
       errors.push('schedule.lateLimitMinutes must be a number of minutes');
   }

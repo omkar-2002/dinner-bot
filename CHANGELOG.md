@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- `schedule.offDays`: weekdays the cook doesn't come (e.g. `["sun"]`). Nothing is sent on
+  those days: no poll, no reminder, no result, no message to the cook.
+
 ## 1.3.0
 
 - `!tonight <dish>`: the flat has agreed, so no vote. Closes the poll, announces the dish and

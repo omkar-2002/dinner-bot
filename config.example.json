@@ -5,6 +5,7 @@
     "pollAt": "18:00",
     "decideAt": "18:45",
     "remindMinutesBefore": 5,
+    "offDays": [],
     "lateLimitMinutes": 30
   },
   "groupName": "Roomies",

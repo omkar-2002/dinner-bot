@@ -70,6 +70,9 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
     const unmatched = voters.filter((v) => !known.includes(digitsOf(v)));
     return unmatched.length > 0 && unmatched.every((v) => v.endsWith('@lid')) && voters.length >= known.length;
   };
+  /** A weekday the cook doesn't come (schedule.offDays): no poll, no nudge, no result, no cook message. */
+  const offDays = () => (config.schedule.offDays ?? []).map((d) => String(d).toLowerCase().slice(0, 3));
+  const isOffDay = (date) => offDays().includes(weekdayOf(date));
   const skipOption = () => config.skipOption || '🙅 Skip (not eating)';
   /** Voter ids who picked Skip, one per person; with members listed, only members count. */
   const skippersOf = (poll) => {
@@ -621,6 +624,8 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         }
       }
 
+      if (isOffDay(clock.date)) return null;
+
       // !nodinner with noDinner.tellCook: at the deadline the cook hears "no dinner", once.
       if (
         config.noDinner?.tellCook &&
@@ -782,6 +787,10 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         state.wants[digitsOf(senderId)] = { dish, askedOn: date };
         trySave();
         return text.wantAck(who, dish, settings.strategy === 'smart');
+      }
+      // On a day off there is no dinner to skip, change or set.
+      if (isOffDay(date) && ['!skip', '!unskip', '!nodinner', '!shuffle', '!tonight', '!change'].includes(cmd)) {
+        return text.dayOff(weekdayOf(date));
       }
       if (cmd === '!skip') {
         if (done) return text.tooLate(done.dish, done.cookSent);

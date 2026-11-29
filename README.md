@@ -44,6 +44,7 @@ yours live in `config.json`:
 | You choose | For example |
 |---|---|
 | ⏰ When the poll opens and closes | 7:00 and 7:45, or whenever your cook starts |
+| 😴 Days off | No poll on Sunday, when the cook doesn't come |
 | 🔔 When the nudge goes out | 10 minutes before, or never |
 | 🍛 The menu | Your dishes, how many per poll, how soon one may repeat |
 | 🗓️ The rules | Which dish on which day, fasts, festivals, seasons |
