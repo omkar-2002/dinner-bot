@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed: the bot could be locked out of WhatsApp for good (connection closed with 405, retried
+  forever) once the WhatsApp Web version built into Baileys went stale. It now looks up the
+  current version before every connection attempt.
+
 ## 1.4.0
 
 - `schedule.offDays`: weekdays the cook doesn't come (e.g. `["sun"]`). Nothing is sent on

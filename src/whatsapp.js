@@ -1,7 +1,7 @@
 // WhatsApp connection via Baileys (unofficial, links like WhatsApp Web).
 // Exposes a small `chat` object plus callbacks for votes and text messages.
 
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, proto, generateMessageIDV2 } from 'baileys';
+import makeWASocket, { DisconnectReason, useMultiFileAuthState, proto, generateMessageIDV2, fetchLatestWaWebVersion } from 'baileys';
 import { tagsForGroup } from './mentions.js';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
@@ -87,9 +87,29 @@ export async function connectWhatsApp(opts) {
     log,
   });
 
-  function start() {
+  // WhatsApp turns away clients that announce an old WhatsApp Web version (the connection
+  // closes with 405, forever). The version built into Baileys goes stale within weeks, so ask
+  // for the current one before every connection attempt. If that lookup fails, keep the last
+  // one that was found, or Baileys' own.
+  let version = null;
+  async function currentVersion() {
+    try {
+      const found = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(8000) });
+      if (found?.isLatest && Array.isArray(found.version)) {
+        if (String(found.version) !== String(version)) log(`using WhatsApp Web version ${found.version.join('.')}`);
+        version = found.version;
+      }
+    } catch (err) {
+      log(`could not look up the current WhatsApp Web version (${err.message}); using ${version ? 'the last one found' : "Baileys' own"}`);
+    }
+    return version;
+  }
+
+  async function start() {
+    const waVersion = await currentVersion();
     sock = makeWASocket({
       auth,
+      ...(waVersion ? { version: waVersion } : {}),
       logger: pino({ level: 'warn' }),
       markOnlineOnConnect: false, // don't show the account as "online" all day
       syncFullHistory: false,
