@@ -110,3 +110,85 @@ test('a dish that keeps losing polls gets offered less', () => {
   assert.ok(!options.includes('Loser'));
   assert.notEqual(fallback, 'Loser');
 });
+
+// --- Every poll is new; a dish the flat turned down rests (REST_DAYS / REST_DAYS_TWICE) ---
+
+const menu = 'ABCDEFGHIJKL'.split('').map((n) => ({ name: n, group: n }));
+const day = (n) => `2026-12-${String(n).padStart(2, '0')}`;
+const poll = (n, options, dish, reason = 'vote', tried) => ({
+  offered: { date: day(n), options, ...(tried ? { tried } : {}) },
+  history: { date: day(n), dish, reason },
+});
+const run = (polls, today, settings = { optionsPerPoll: 3, noRepeatDays: 3 }, dishes = menu) =>
+  pickOptions(
+    dishes,
+    polls.map((p) => p.history),
+    today,
+    settings,
+    polls.map((p) => p.offered),
+  );
+
+test('R1 nothing from the last 3 days of polls, eaten or not', () => {
+  const polls = [
+    poll(1, ['A', 'B', 'C'], 'A', 'no-votes'),
+    poll(2, ['D', 'E', 'F'], 'D', 'no-votes'),
+    poll(3, ['G', 'H', 'I'], 'G', 'no-votes'),
+  ];
+  const { options } = run(polls, day(4));
+  assert.deepEqual(
+    options.filter((o) => 'ABCDEFGHI'.includes(o)),
+    [],
+    `got ${options}`,
+  );
+  // Day 5: day 1 is 4 days back, so A-C may come back.
+  const next = run(polls, day(5), { optionsPerPoll: 3, noRepeatDays: 3 }, menu.slice(0, 9));
+  assert.deepEqual(new Set(next.options), new Set(['A', 'B', 'C']));
+});
+
+test('R2 turned down once: not offered for 10 days, even when everything else is fresher', () => {
+  const polls = [poll(1, ['A', 'B', 'C'], 'A')]; // B and C lost
+  for (const n of [5, 10]) {
+    const { options } = run(polls, day(n), { optionsPerPoll: 9, noRepeatDays: 3 });
+    assert.ok(!options.includes('B') && !options.includes('C'), `day ${n}: ${options}`);
+  }
+  const { options } = run(polls, day(11), { optionsPerPoll: 11, noRepeatDays: 3 });
+  assert.ok(options.includes('B') && options.includes('C'), 'back after 10 days');
+});
+
+test('R3 turned down twice: 15 days', () => {
+  const polls = [poll(1, ['A', 'B', 'C'], 'A'), poll(6, ['D', 'B', 'E'], 'D')];
+  // Day 18: the other 11 dishes are all free (C and E were turned down only once), B is not.
+  assert.ok(!run(polls, day(18), { optionsPerPoll: 11, noRepeatDays: 3 }).options.includes('B'), '12 days after');
+  assert.ok(run(polls, day(21), { optionsPerPoll: 12, noRepeatDays: 3 }).options.includes('B'), 'back after 15');
+});
+
+test('R4 a night nobody voted on, or called off, turns nothing down', () => {
+  // After the 3 days are up, such a night leaves the next polls exactly as if that
+  // poll had never been sent.
+  for (const [dish, reason] of [
+    ['A', 'no-votes'],
+    [null, 'no-dinner'],
+  ]) {
+    const polls = [poll(1, ['A', 'B', 'C'], dish, reason)];
+    const unsent = [{ offered: { date: day(0), options: [] }, history: polls[0].history }];
+    for (const n of [5, 6, 7, 8, 9]) {
+      assert.deepEqual(run(polls, day(n)), run(unsent, day(n)), `${reason}, day ${n}`);
+    }
+  }
+});
+
+test('R5 a dish shuffled away rests like one voted down, and eating it ends the rest', () => {
+  const shuffled = [poll(1, ['D', 'E', 'F'], 'D', 'no-votes', ['A', 'B', 'C'])];
+  assert.ok(!run(shuffled, day(6), { optionsPerPoll: 9, noRepeatDays: 3 }).options.includes('B'));
+  const eatenLater = [...shuffled, poll(3, ['B', 'G', 'H'], 'B')];
+  assert.ok(run(eatenLater, day(7), { optionsPerPoll: 12, noRepeatDays: 3 }).options.includes('B'));
+});
+
+test('R6 menu too short: the dishes whose rest ends soonest come first, the last 3 days only as a last resort', () => {
+  const six = menu.slice(0, 6);
+  const polls = [poll(1, ['A', 'B', 'C'], 'A'), poll(3, ['D', 'E', 'F'], 'D')];
+  // Day 5: B, C rest 6 more days, E, F 8 more; D was eaten 2 days ago, A is fresh.
+  const { options, fallback } = run(polls, day(5), { optionsPerPoll: 3, noRepeatDays: 3 }, six);
+  assert.equal(fallback, 'A');
+  assert.deepEqual(new Set(options), new Set(['A', 'B', 'C']));
+});

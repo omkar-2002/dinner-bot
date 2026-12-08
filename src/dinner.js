@@ -23,7 +23,9 @@ const STALE_RESULT_MINUTES = 120; // this long after the deadline, dinner has be
 export function createDinner({ config, state, save, chat, groupJid, cookJid, log = console.log, pollRetryMs = POLL_RETRY_MS }) {
   const settings = config.recommend ?? {};
   const group = () => (typeof groupJid === 'function' ? groupJid() : groupJid);
-  const offered = () => Object.entries(state.polls).map(([date, p]) => ({ date, options: p.options }));
+  // Every poll so far, with what !shuffle took off it that day (those were turned down too).
+  const offered = () =>
+    Object.entries(state.polls).map(([date, p]) => ({ date, options: p.options, tried: state.shuffles?.[date]?.tried ?? [] }));
   state.names ??= {};
   state.preSkips ??= {};
   state.aliases ??= {}; // private "@lid" id -> phone-number id, learned from messages that carry both

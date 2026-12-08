@@ -2,8 +2,9 @@
 
 Two strategies, set with `recommend.strategy` in `config.json`:
 
-- **`classic`**: nothing eaten in the last `noRepeatDays`; the default is the dish you've gone
-  longest without; the rest is a weighted random draw favouring dishes you haven't had lately.
+- **`classic`**: nothing eaten or offered in the last `noRepeatDays`; a dish you turned down
+  rests 10 days (15 if twice); the default is the dish you've gone longest without.
+  [Details](CONFIGURATION.md#how-the-options-are-chosen).
 - **`smart`**: all of that, plus what follows. It learns only from your own flat's votes, on
   your own computer.
 

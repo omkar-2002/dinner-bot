@@ -2,8 +2,14 @@
 // Pure functions: no clock, no I/O, so they can be tested and simulated.
 
 const NEVER_SERVED_DAYS = 30;
-const OFFER_LOOKBACK_DAYS = 7;
-const OFFER_PENALTY = 3; // per recent poll a dish was in but didn't win
+// A dish the flat passed over (it was in the poll and they picked something else, or
+// they shuffled it away) rests: it isn't offered again for a while.
+export const REST_DAYS = 10; // passed over once
+export const REST_DAYS_TWICE = 15; // passed over twice or more in the last month
+const REST_MEMORY_DAYS = 30;
+// Days on which people actually chose: the other options were turned down. A night nobody
+// voted on, or one called off, says nothing about the dishes.
+const CHOSEN = new Set(['vote', 'tie', 'chosen', 'changed']);
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 /** Days between two YYYY-MM-DD dates (b - a). */
@@ -71,12 +77,16 @@ export function allowedToday(dish, today, settings = {}) {
 
 /**
  * Returns { options: string[], fallback: string }.
- * - Dishes eaten in the last `noRepeatDays` are left out (relaxed if too few remain).
- * - The fallback is the most overdue dish and is always one of the options.
- * - The other options are a weighted random draw that prefers dishes you haven't had
- *   for a while and groups not already in the poll, so you don't get four dals.
- * - A dish that was offered in recent polls and lost ranks lower, so the same
- *   unloved dish doesn't show up every day. `offered` is [{date, options}].
+ * `offered` is [{date, options, tried?}]: each day's poll, and what !shuffle took off it.
+ *
+ * 1. Fresh: nothing that was eaten or in a poll in the last `noRepeatDays` days, and
+ *    nothing resting (passed over in the last REST_DAYS, or REST_DAYS_TWICE if passed
+ *    over twice). Every poll is new.
+ * 2. Not enough fresh dishes? Then the resting dishes whose rest ends soonest.
+ * 3. Only if the menu is too short for that: the dishes seen longest ago.
+ * The fallback is the most overdue fresh dish and is always one of the options.
+ * Within a tier the draw prefers dishes you haven't had for a while, and groups not
+ * already in the poll, so you don't get two dals.
  */
 export function pickOptions(dishes, history, today, settings = {}, offered = []) {
   const { optionsPerPoll = 4, noRepeatDays = 3 } = settings ?? {};
@@ -84,50 +94,70 @@ export function pickOptions(dishes, history, today, settings = {}, offered = [])
   const allowed = dishes.filter((d) => allowedToday(d, today, settings ?? {}));
   if (allowed.length === 0) throw new Error(`No dishes allowed on ${today} (check notOn/onlyOn/enabled)`);
 
+  const past = offered.filter((o) => o.date < today);
+  const dayOf = Object.fromEntries(history.map((h) => [h.date, h]));
   const scored = allowed.map((d) => {
     const since = daysSinceServed(d.name, history, today);
-    const lostRecently = offered.filter(
-      (o) =>
-        o.date < today &&
-        daysBetween(o.date, today) <= OFFER_LOOKBACK_DAYS &&
-        o.options?.includes(d.name) &&
-        !history.some((h) => h.date === o.date && h.dish === d.name),
-    ).length;
+    const shownOn = past.filter((o) => o.options?.includes(d.name) || o.tried?.includes(d.name));
+    const lastShown = Math.min(Infinity, ...shownOn.map((o) => daysBetween(o.date, today)));
+    const seen = Math.min(since, lastShown); // days since it was last eaten or offered
+    // Turned down since it was last eaten: shuffled away, or in a poll people decided on.
+    const passedOver = shownOn
+      .map((o) => ({ o, ago: daysBetween(o.date, today), day: dayOf[o.date] }))
+      .filter(({ o, ago, day }) => {
+        if (ago >= since || ago > REST_MEMORY_DAYS || day?.dish === d.name || day?.changedFrom === d.name) return false;
+        return o.tried?.includes(d.name) || (CHOSEN.has(day?.reason) && !!day.dish);
+      })
+      .map(({ ago }) => ago);
+    const rest = passedOver.length >= 2 ? REST_DAYS_TWICE : REST_DAYS;
+    const restLeft = passedOver.length ? rest - Math.min(...passedOver) : 0;
     // jitter breaks strict rotation
-    return { dish: d, since, lost: lostRecently, score: since - lostRecently * OFFER_PENALTY + rand() * 1.5 };
+    return { dish: d, since, seen, restLeft, score: since + rand() * 1.5, tie: rand() };
   });
 
-  // Relax the no-repeat window until there are enough candidates.
-  let window = noRepeatDays;
-  let candidates = scored.filter((s) => s.since > window);
-  while (candidates.length < Math.min(optionsPerPoll, scored.length) && window > 0) {
-    window -= 1;
-    candidates = scored.filter((s) => s.since > window);
-  }
-  if (candidates.length === 0) candidates = scored;
+  const fresh = scored.filter((c) => c.seen > noRepeatDays && c.restLeft <= 0);
+  const resting = scored.filter((c) => c.seen > noRepeatDays && c.restLeft > 0).sort((a, b) => a.restLeft - b.restLeft || a.tie - b.tie);
+  // Seen longest ago first; between two seen equally recently, the one eaten longer ago.
+  const recent = scored.filter((c) => c.seen <= noRepeatDays).sort((a, b) => b.seen - a.seen || b.since - a.since || a.tie - b.tie);
+  const want = Math.min(optionsPerPoll, scored.length);
 
-  // Fallback: the most overdue dish (predictable, so "no votes" is never a surprise).
-  candidates.sort((a, b) => b.score - a.score);
-  const fallback = candidates[0];
-  const chosen = [fallback];
-  const groupsUsed = new Set([fallback.dish.group]);
+  // Fallback: the most overdue fresh dish (predictable, so "no votes" is never a surprise).
+  fresh.sort((a, b) => b.score - a.score);
+  const chosen = fresh.length ? [fresh[0]] : [];
+  const groupsUsed = new Set(chosen.map((c) => c.dish.group));
+  const add = (c) => {
+    chosen.push(c);
+    groupsUsed.add(c.dish.group);
+  };
+  const newGroup = (pool) => pool.filter((c) => !chosen.includes(c) && (!c.dish.group || !groupsUsed.has(c.dish.group)));
 
-  // Other slots: weighted random. The longer since you ate it, the likelier it shows
-  // (capped at 2 weeks so nothing dominates); recent losers are much less likely.
-  const weight = (c) => Math.max(0.5, Math.min(c.since, 14) - c.lost * OFFER_PENALTY) ** 2;
+  // Other fresh slots: weighted random. The longer since you ate it, the likelier it shows
+  // (capped at 2 weeks so nothing dominates).
+  const weight = (c) => Math.max(0.5, Math.min(c.since, 14)) ** 2;
   const draw = (pool) => {
     const total = pool.reduce((t, c) => t + weight(c), 0);
     let r = rand() * total;
     for (const c of pool) if ((r -= weight(c)) <= 0) return c;
     return pool[pool.length - 1];
   };
-  while (chosen.length < Math.min(optionsPerPoll, candidates.length)) {
-    const rest = candidates.filter((c) => !chosen.includes(c));
-    const newGroup = rest.filter((c) => !c.dish.group || !groupsUsed.has(c.dish.group));
-    const pick = draw(newGroup.length ? newGroup : rest);
-    chosen.push(pick);
-    groupsUsed.add(pick.dish.group);
+  while (chosen.length < want && chosen.length < fresh.length) {
+    const rest = fresh.filter((c) => !chosen.includes(c));
+    const other = newGroup(rest);
+    add(draw(other.length ? other : rest));
   }
+  // Then, in order, whatever is closest to being fresh. A dish from a group not yet in the
+  // poll may jump the queue by up to GROUP_SLACK_DAYS, so you don't get two chickens.
+  const GROUP_SLACK_DAYS = 3;
+  for (const pool of [resting, recent]) {
+    const key = (c) => (pool === resting ? c.restLeft : -c.seen * 100 - c.since / 100);
+    while (chosen.length < want && pool.some((c) => !chosen.includes(c))) {
+      const left = pool.filter((c) => !chosen.includes(c));
+      const varied = newGroup(left)[0];
+      const slack = pool === resting ? GROUP_SLACK_DAYS : 0;
+      add(varied && key(varied) <= key(left[0]) + slack ? varied : left[0]);
+    }
+  }
+  const fallback = chosen[0];
 
   // Shuffle display order so the default isn't always the first option.
   for (let i = chosen.length - 1; i > 0; i--) {

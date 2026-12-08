@@ -10,6 +10,28 @@ import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
   [
+    "yesterday's options come straight back",
+    'src/recommend.js',
+    'const fresh = scored.filter((c) => c.seen > noRepeatDays && c.restLeft <= 0);',
+    'const fresh = scored.filter((c) => c.since > noRepeatDays && c.restLeft <= 0);',
+    'R1 ',
+  ],
+  [
+    'a turned-down dish does not rest',
+    'src/recommend.js',
+    'const fresh = scored.filter((c) => c.seen > noRepeatDays && c.restLeft <= 0);',
+    'const fresh = scored.filter((c) => c.seen > noRepeatDays);',
+    'R2 ',
+  ],
+  [
+    'turned down twice rests no longer than once',
+    'src/recommend.js',
+    'const rest = passedOver.length >= 2 ? REST_DAYS_TWICE : REST_DAYS;',
+    'const rest = REST_DAYS;',
+    'R3 ',
+  ],
+  ['a night nobody voted on counts as turning dishes down', 'src/recommend.js', '(CHOSEN.has(day?.reason) && !!day.dish)', '!!day', 'R4 '],
+  [
     'the health check cries wolf on a day off',
     'src/health.js',
     'if (health.today === clock.date && age < 120 && !quiet) {',

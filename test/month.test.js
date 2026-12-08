@@ -130,7 +130,8 @@ test('M2 history jokes stay occasional: no nagging, no daily "comeback"', async 
     const bodies = days.map((d) => d.messages.find(isResult)?.body ?? '');
     const count = (re) => bodies.filter((b) => re.test(b)).length;
     assert.ok(
-      count(/is back after|First .* in \d+ days/) <= 6,
+      // Turned-down dishes rest 10-15 days, so real comebacks are more common: at most about weekly.
+      count(/is back after|First .* in \d+ days/) <= 8,
       `seed ${seed}: comeback ${count(/is back after|First .* in \d+ days/)}x in 60 days`,
     );
     // The same person is not nagged about the same streak two days running.

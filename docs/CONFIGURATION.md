@@ -18,7 +18,7 @@ Keys starting with `_` are notes and are ignored.
 | `noDinner.tellCook` | `true`: on a `!nodinner` night the cook is told "no dinner" at `decideAt`. Default: the cook hears nothing. |
 | `dishes` | Your menu. Each: `name`, `group` (kind of food, for variety), and optionally `notOn` / `onlyOn` (weekdays), `months` (1–12, for seasonal dishes), `tags` (e.g. `["heavy"]`), `"enabled": false` to pause it. |
 | `recommend.optionsPerPoll` | Dishes per poll (2–11). |
-| `recommend.noRepeatDays` | A dish isn't offered again for this many days. |
+| `recommend.noRepeatDays` | A dish eaten or offered isn't offered again for this many days. |
 | `recommend.strategy` | `"smart"` or `"classic"`: see below. |
 | `recommend.tieBreak` | `"fair"`: the tie goes to whoever's picks have been losing lately. `"among-tied"`: the default if it's among the tied dishes, else the one you've gone longest without. `"fallback"`: any tie = the default. |
 | `recommend.dayRules` | Per weekday: `{ "tue": { "avoid": ["chicken", "egg"] }, "sun": { "prefer": ["special"], "note": "Sunday special" } }`. Words match a dish's `group`, `tags` or part of its name. |
@@ -29,11 +29,19 @@ config says so.
 
 ## How the options are chosen
 
-**`"classic"`**: nothing eaten in the last `noRepeatDays`; the default is the dish you've
-gone longest without; the other options are a weighted random draw that favours dishes
-you haven't had lately, from different groups; dishes that keep losing polls show up less.
+**`"classic"`** (the default):
 
-**`"smart"`** does all of that and also learns from your flat's own votes. Each option has a job:
+- **Every poll is new.** Nothing eaten *or offered* in the last `noRepeatDays` days.
+- **Turned down means rest.** A dish that was in the poll while you picked something else
+  (or that you shuffled away) isn't offered for 10 days; turned down twice in a month, 15.
+  A night nobody voted on, or one called off, turns nothing down.
+- **The default** is the dish you've gone longest without; the other options are a weighted
+  random draw from different groups.
+- **A short menu bends, it doesn't break.** If there aren't enough dishes left, the ones
+  whose rest ends soonest come back first. With 3 options a day you need about 30 dishes
+  for every turned-down dish to sit out the full 10 days.
+
+**`"smart"`** has its own rules and also learns from your flat's own votes. Each option has a job:
 
 - **fresh**: the dish you've gone longest without. It is the default if nobody votes.
 - **favourite**: what the people eating tonight are most likely to want, judged from what
@@ -53,7 +61,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 48 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 52 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

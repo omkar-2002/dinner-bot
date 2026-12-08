@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- Changed: every poll is new. Nothing eaten or offered in the last `noRepeatDays` days comes
+  back (before, a dish that lost yesterday could be offered again today).
+- Changed: a dish you turned down, by voting for something else or with `!shuffle`, rests
+  for 10 days, or 15 if it was turned down twice in a month. Nights nobody voted on don't
+  count. When the menu is too short, the dishes whose rest ends soonest come back first.
+
 ## 1.4.1
 
 - Fixed: the bot could be locked out of WhatsApp for good (connection closed with 405, retried
