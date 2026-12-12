@@ -211,6 +211,8 @@ export function reminder(missing, minutesLeft, date, tease = true) {
   return fill(line, { tags, mins });
 }
 
+export const noVoteCmd = (who) =>
+  `${who ? `${who}, your` : 'Your'} vote is paused for now, so tonight's dish is up to the others. !skip still works if you're not eating.`;
 export const dayOff = (weekday) => `${WEEKDAY_NAMES[weekday] ?? weekday} is a day off: no poll, and the cook isn't messaged.`;
 export const noDinnerAck = '👍 No dinner tonight for anyone. (!unskip to undo)';
 // --- !why and !want ---

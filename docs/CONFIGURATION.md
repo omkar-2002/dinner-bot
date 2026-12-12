@@ -12,6 +12,7 @@ Keys starting with `_` are notes and are ignored.
 | `schedule.lateLimitMinutes` | After `decideAt` + this, the cook is no longer messaged (default 30). |
 | `groupName` (or `groupJid`) | The group's exact name. `npm run groups` lists ids if two groups share a name. |
 | `members` | `{ "919812345678": "Asha" }`: digits with country code → name. Only members can run commands, close the poll early, or be named. |
+| `noVote` | Members whose vote is paused, e.g. `["Charlie"]`. Their pick of a dish doesn't count; they still eat, and their Skip still counts. The poll doesn't wait for them, the reminder doesn't tag them, and they can't use `!tonight`, `!shuffle`, `!change`, `!want` or `!nodinner`. Remove them to undo. |
 | `cookNumber`, `cookAddress` | The cook's number (digits, country code) and the address line. Leave the number `""` to message the cook yourselves. |
 | `cook.language`, `cook.salutation` | `"hinglish"` (default), `"hindi"` or `"english"`; how to address the cook (`"bhaiya"`, `"didi"`, `"aunty"`…). |
 | `wording.teaseSkips`, `wording.historyJokes` | `false` turns off the "has a date tonight 😏" teasing / the streak jokes. |
@@ -61,7 +62,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 52 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 55 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

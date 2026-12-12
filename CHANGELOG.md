@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- Added: `noVote`, a list of members whose vote is paused. Their pick of a dish doesn't
+  count, but they still eat and can still Skip. The poll closes once everyone else has
+  voted, the reminder doesn't tag them, and they can't pick or cancel the dish by command.
+
 ## 1.5.0
 
 - Changed: every poll is new. Nothing eaten or offered in the last `noRepeatDays` days comes

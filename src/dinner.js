@@ -50,6 +50,21 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   const digitsOf = (jid) => jid.split('@')[0].split(':')[0];
   const nameOf = (digits) => members()[digits] || state.names[digits] || null;
   const expectedVoters = () => Object.keys(members()).length || config.expectedVoters || 3;
+  /**
+   * config.noVote: members (name or number) whose pick of a dish doesn't count for now.
+   * They still eat, and their Skip still counts, but the poll doesn't wait for them,
+   * the reminder doesn't tag them, and nobody is told they didn't vote.
+   */
+  const noVote = () => {
+    const out = new Set();
+    for (const who of config.noVote ?? []) {
+      const w = String(who).trim().toLowerCase();
+      for (const [d, name] of Object.entries(members())) if (d === w || String(name).toLowerCase() === w) out.add(d);
+    }
+    return out;
+  };
+  /** Members whose vote decides: everyone listed, minus noVote. */
+  const voters = () => Object.keys(members()).filter((d) => !noVote().has(d));
   /** digits -> name, for members whose name we know. */
   const namedMembers = () =>
     Object.fromEntries(
@@ -64,13 +79,14 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
    * WhatsApp's private "@lid" id can't be matched, so then we fall back to counting.
    */
   const allVoted = (poll) => {
-    const voters = Object.keys(poll?.votes ?? {});
-    const known = Object.keys(members());
-    if (!known.length) return voters.length >= expectedVoters();
-    const voted = new Set(voters.map(digitsOf));
+    const muted = noVote();
+    const ballots = Object.keys(poll?.votes ?? {}).filter((v) => !muted.has(digitsOf(v)));
+    const known = voters();
+    if (!Object.keys(members()).length) return ballots.length >= expectedVoters();
+    const voted = new Set(ballots.map(digitsOf));
     if (known.every((d) => voted.has(d))) return true;
-    const unmatched = voters.filter((v) => !known.includes(digitsOf(v)));
-    return unmatched.length > 0 && unmatched.every((v) => v.endsWith('@lid')) && voters.length >= known.length;
+    const unmatched = ballots.filter((v) => !known.includes(digitsOf(v)));
+    return unmatched.length > 0 && unmatched.every((v) => v.endsWith('@lid')) && ballots.length >= known.length;
   };
   /** A weekday the cook doesn't come (schedule.offDays): no poll, no nudge, no result, no cook message. */
   const offDays = () => (config.schedule.offDays ?? []).map((d) => String(d).toLowerCase().slice(0, 3));
@@ -112,7 +128,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         .filter(([, v]) => isUnread(v))
         .map(([k]) => digitsOf(k)),
     );
-    const missing = Object.keys(members())
+    const missing = voters()
       .filter((d) => !voted.has(d) && !unreadable.has(d))
       .map(nameOf);
     const unreadableNames = [...unreadable].filter((d) => !voted.has(d)).map((d) => nameOf(d) ?? 'someone');
@@ -169,8 +185,8 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   function owedVoter(poll, date) {
     if (settings.tieBreak !== 'fair') return null;
     const byDigits = Object.fromEntries(Object.keys(poll.votes ?? {}).map((v) => [digitsOf(v), v]));
-    const voters = Object.keys(members()).filter((d) => byDigits[d] && !poll.votes[byDigits[d]].includes(poll.skipOption));
-    const owed = mostOwed(state.history, config.dishes, date, Object.keys(members()), voters);
+    const picked = voters().filter((d) => byDigits[d] && !poll.votes[byDigits[d]].includes(poll.skipOption));
+    const owed = mostOwed(state.history, config.dishes, date, voters(), picked);
     return owed ? byDigits[owed] : null;
   }
   const daysSinceAsked = (w, date) => Math.round((Date.parse(date) - Date.parse(w.askedOn)) / 86400000);
@@ -430,7 +446,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         .filter(([, v]) => isUnread(v))
         .map(([k]) => digitsOf(k)),
     );
-    const missing = Object.keys(members()).filter((d) => !voted.has(d) && !unread.has(d));
+    const missing = voters().filter((d) => !voted.has(d) && !unread.has(d));
     if (!missing.length) return;
 
     // Mark first: a nudge sent twice is worse than one lost to a failed send.
@@ -512,7 +528,12 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
     let extras = [];
     try {
       if (config.wording?.historyJokes !== false) {
-        extras = historyFacts(state, { date, poll, result, expected: expectedVoters() }, namedMembers(), config.dishes);
+        extras = historyFacts(
+          state,
+          { date, poll, result, expected: expectedVoters() },
+          Object.fromEntries(Object.entries(namedMembers()).filter(([d]) => !noVote().has(d))),
+          config.dishes,
+        );
       }
     } catch (err) {
       log(`[${date}] history facts failed (sending without): ${err.message}`);
@@ -732,8 +753,15 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         }
         poll.voteAt[voterId] = sentAtMs;
       }
-      if (optionNames.length) poll.votes[voterId] = optionNames;
+      // A noVote member: a Skip counts (they aren't eating), a dish doesn't (they eat whatever wins).
+      const muted = noVote().has(digitsOf(voterId)) && optionNames.some((o) => o !== poll.skipOption);
+      if (optionNames.length && !muted) poll.votes[voterId] = optionNames;
       else delete poll.votes[voterId];
+      if (muted) {
+        trySave();
+        log(`vote: ${voterId} -> ${optionNames.join(', ')} (not counted: noVote)`);
+        return true;
+      }
       if (poll.unreadable?.[voterId]) delete poll.unreadable[voterId]; // it got through after all
       trySave();
       log(`vote: ${voterId} -> ${optionNames.join(', ') || '(removed)'}`);
@@ -770,6 +798,9 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       const done = state.history.find((h) => h.date === date);
       const poll = state.polls[date];
       const who = senderId ? nameOf(digitsOf(senderId)) : null;
+      // A noVote member can still say they aren't eating, but not pick or cancel the dish.
+      if (senderId && noVote().has(digitsOf(senderId)) && ['!tonight', '!shuffle', '!change', '!want', '!nodinner'].includes(cmd))
+        return text.noVoteCmd(who);
 
       if (cmd === '!help') return text.help;
       if (cmd === '!why') {

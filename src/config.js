@@ -60,6 +60,21 @@ export function validateConfig(config) {
     if (!Object.keys(members).length)
       warnings.push('no members listed: anyone in the group can vote and run commands, and nobody is named');
   }
+  if (config.noVote != null) {
+    const list = Array.isArray(config.noVote) ? config.noVote : null;
+    const known = isObject(members) ? Object.entries(members) : [];
+    const isMember = (w) => known.some(([d, n]) => d === String(w) || String(n).toLowerCase() === String(w).trim().toLowerCase());
+    if (!list) errors.push('noVote must be a list of member names or numbers, e.g. ["Austin"]');
+    else {
+      for (const w of list) if (!isMember(w)) errors.push(`noVote: "${w}" is not one of the members`);
+      if (
+        known.length &&
+        list.length &&
+        known.every(([d, n]) => list.some((w) => String(w) === d || String(w).toLowerCase() === String(n).toLowerCase()))
+      )
+        errors.push('noVote: someone has to vote');
+    }
+  }
 
   // what
   const dishes = config.dishes;

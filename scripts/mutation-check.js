@@ -10,6 +10,27 @@ import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
   [
+    "a noVote member's dish is counted",
+    'src/dinner.js',
+    'const muted = noVote().has(digitsOf(voterId)) && optionNames.some((o) => o !== poll.skipOption);',
+    'const muted = false;',
+    'N1 ',
+  ],
+  [
+    'the reminder tags a noVote member',
+    'src/dinner.js',
+    'const missing = voters().filter((d) => !voted.has(d) && !unread.has(d));',
+    'const missing = Object.keys(members()).filter((d) => !voted.has(d) && !unread.has(d));',
+    'N2 ',
+  ],
+  [
+    'a noVote member can still pick the dish with a command',
+    'src/dinner.js',
+    "['!tonight', '!shuffle', '!change', '!want', '!nodinner'].includes(cmd)",
+    'false',
+    'N3 ',
+  ],
+  [
     "yesterday's options come straight back",
     'src/recommend.js',
     'const fresh = scored.filter((c) => c.seen > noRepeatDays && c.restLeft <= 0);',
