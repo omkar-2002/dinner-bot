@@ -51,9 +51,9 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   const nameOf = (digits) => members()[digits] || state.names[digits] || null;
   const expectedVoters = () => Object.keys(members()).length || config.expectedVoters || 3;
   /**
-   * config.noVote: members (name or number) whose pick of a dish doesn't count for now.
-   * They still eat, and their Skip still counts, but the poll doesn't wait for them,
-   * the reminder doesn't tag them, and nobody is told they didn't vote.
+   * config.noVote: members (name or number) who are away for now. Their pick of a dish
+   * doesn't count, the cook doesn't cook for them, the poll doesn't wait for them, the
+   * reminder doesn't tag them, and nobody is told they didn't vote.
    */
   const noVote = () => {
     const out = new Set();
@@ -63,8 +63,12 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
     }
     return out;
   };
-  /** Members whose vote decides: everyone listed, minus noVote. */
+  /** Members whose vote decides and who are cooked for: everyone listed, minus noVote. */
   const voters = () => Object.keys(members()).filter((d) => !noVote().has(d));
+  /** How many the cook cooks for when nobody skips. A noVote member is away: not counted. */
+  const eaters = () => (Object.keys(members()).length ? voters().length : expectedVoters());
+  /** Skippers who were going to be cooked for (a noVote member's Skip changes nothing). */
+  const counted = (skippers) => skippers.filter((v) => !noVote().has(digitsOf(v)));
   /** digits -> name, for members whose name we know. */
   const namedMembers = () =>
     Object.fromEntries(
@@ -106,9 +110,9 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         return true;
       });
   };
-  /** Is nobody eating? Every member skipped (or, without a member list, enough skips). */
+  /** Is nobody eating? Every member skipped (or, without a member list, enough skips). A noVote member is away anyway. */
   const everyoneSkipped = (skippers) => {
-    const known = Object.keys(members());
+    const known = voters();
     if (!known.length) return skippers.length >= expectedVoters();
     const d = new Set(skippers.map(digitsOf));
     return known.every((k) => d.has(k)) || (skippers.length >= known.length && skippers.some((v) => v.endsWith('@lid')));
@@ -530,7 +534,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       if (config.wording?.historyJokes !== false) {
         extras = historyFacts(
           state,
-          { date, poll, result, expected: expectedVoters() },
+          { date, poll, result, expected: eaters() },
           Object.fromEntries(Object.entries(namedMembers()).filter(([d]) => !noVote().has(d))),
           config.dishes,
         );
@@ -552,11 +556,11 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       twoPolls: !!poll?.twoPolls,
       owedName: result.owed ? nameOf(digitsOf(result.owed)) : null,
       tease: config.wording?.teaseSkips !== false,
-      memberCount: expectedVoters(),
+      memberCount: eaters(),
       cookNotTold: backOn && tooLateForCook,
     });
     // Everyone eats unless they said Skip (not voting still means eating the default).
-    const eating = Math.max(1, expectedVoters() - skippers.length);
+    const eating = Math.max(1, eaters() - counted(skippers).length);
     const cookBody = result.dish
       ? text.cookText(result.dish, eating, config.cookAddress, date, config.cook)
       : text.cookNoDinner(config.cookAddress, config.cook);
@@ -753,7 +757,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         }
         poll.voteAt[voterId] = sentAtMs;
       }
-      // A noVote member: a Skip counts (they aren't eating), a dish doesn't (they eat whatever wins).
+      // A noVote member is away: a Skip is harmless, a dish doesn't count.
       const muted = noVote().has(digitsOf(voterId)) && optionNames.some((o) => o !== poll.skipOption);
       if (optionNames.length && !muted) poll.votes[voterId] = optionNames;
       else delete poll.votes[voterId];
@@ -798,7 +802,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       const done = state.history.find((h) => h.date === date);
       const poll = state.polls[date];
       const who = senderId ? nameOf(digitsOf(senderId)) : null;
-      // A noVote member can still say they aren't eating, but not pick or cancel the dish.
+      // A noVote member is away: they can't pick or cancel the dish.
       if (senderId && noVote().has(digitsOf(senderId)) && ['!tonight', '!shuffle', '!change', '!want', '!nodinner'].includes(cmd))
         return text.noVoteCmd(who);
 
@@ -884,7 +888,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
           if (!done.announced) return text.changeBusy;
           if (done.dish === dish) return text.tonightAlready(dish);
           if ((done.changedFrom?.length ?? 0) >= 3) return text.changeLimit;
-          const eating = done.eating ?? expectedVoters();
+          const eating = done.eating ?? eaters();
           if (tellCook) {
             // A cook who was told another dish (or "no dinner") hears it as a change of plan.
             const told = done.cookSent || done.cookText;
@@ -903,7 +907,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         }
         if (deciding.has(date) || (poll && !poll.id)) return text.changeBusy;
         const out = poll?.id ? skippersOf(poll) : preSkippers(date);
-        const eating = Math.max(1, expectedVoters() - out.length);
+        const eating = Math.max(1, eaters() - counted(out).length);
         delete state.skipped[date]; // naming a dish switches a called-off dinner back on
         const entry = {
           date,
@@ -936,7 +940,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         done.reason = 'changed';
         const tellCook = !!cookJid && !isLate(clock, config.schedule);
         if (tellCook) {
-          done.cookText = text.cookChange(next, done.eating ?? expectedVoters(), config.cookAddress, config.cook);
+          done.cookText = text.cookChange(next, done.eating ?? eaters(), config.cookAddress, config.cook);
           done.cookSent = false;
         }
         trySave();

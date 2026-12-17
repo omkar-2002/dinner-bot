@@ -10,6 +10,13 @@ import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
   [
+    'the cook cooks for a flatmate who is away',
+    'src/dinner.js',
+    'const eaters = () => (Object.keys(members()).length ? voters().length : expectedVoters());',
+    'const eaters = () => expectedVoters();',
+    'N1 ',
+  ],
+  [
     "a noVote member's dish is counted",
     'src/dinner.js',
     'const muted = noVote().has(digitsOf(voterId)) && optionNames.some((o) => o !== poll.skipOption);',
@@ -91,8 +98,8 @@ const MUTATIONS = [
   [
     '!tonight cooks for people who said they are not eating',
     'src/dinner.js',
-    'const eating = Math.max(1, expectedVoters() - out.length);\n        delete',
-    'const eating = expectedVoters();\n        delete',
+    'const eating = Math.max(1, eaters() - counted(out).length);\n        delete',
+    'const eating = eaters();\n        delete',
     'T2 ',
   ],
   [
@@ -315,7 +322,7 @@ const MUTATIONS = [
     '    onUnreadable,\n    log,',
     'W24 ',
   ],
-  ['the cook gets the wrong headcount', 'src/dinner.js', 'Math.max(1, expectedVoters() - skippers.length)', 'expectedVoters()', 'M1 '],
+  ['the cook gets the wrong headcount', 'src/dinner.js', 'Math.max(1, eaters() - counted(skippers).length)', 'eaters()', 'M1 '],
 ];
 
 const work = mkdtempSync(join(tmpdir(), 'dinner-mutation-'));

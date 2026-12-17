@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Fixed: a `noVote` member was still cooked for. They now count as away: the cook's
+  headcount leaves them out, and if everyone else skips, there is no dinner.
+
 ## 1.6.0
 
 - Added: `noVote`, a list of members whose vote is paused. Their pick of a dish doesn't
