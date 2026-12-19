@@ -155,6 +155,17 @@ test('R2 turned down once: not offered for 10 days, even when everything else is
   assert.ok(options.includes('B') && options.includes('C'), 'back after 10 days');
 });
 
+test('R7 a dish someone ticked is not turned down, even if it lost', () => {
+  // A won 2-1 over B; nobody ticked C. After the 3 days, B is as free as a dish that was
+  // never offered, and C rests.
+  const polls = [poll(1, ['A', 'B', 'C'], 'A')];
+  polls[0].history.counts = { A: 2, B: 1, C: 0 };
+  const withoutB = [poll(1, ['A', 'C'], 'A')];
+  withoutB[0].history.counts = { A: 2, C: 0 };
+  for (const n of [5, 6, 7, 8, 9]) assert.deepEqual(run(polls, day(n)), run(withoutB, day(n)), `day ${n}`);
+  assert.ok(!run(polls, day(5), { optionsPerPoll: 11, noRepeatDays: 3 }).options.includes('C'), 'C rests');
+});
+
 test('R3 turned down twice: 15 days', () => {
   const polls = [poll(1, ['A', 'B', 'C'], 'A'), poll(6, ['D', 'B', 'E'], 'D')];
   // Day 18: the other 11 dishes are all free (C and E were turned down only once), B is not.

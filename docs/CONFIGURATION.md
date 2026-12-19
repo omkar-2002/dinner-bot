@@ -33,8 +33,9 @@ config says so.
 **`"classic"`** (the default):
 
 - **Every poll is new.** Nothing eaten *or offered* in the last `noRepeatDays` days.
-- **Turned down means rest.** A dish that was in the poll while you picked something else
-  (or that you shuffled away) isn't offered for 10 days; turned down twice in a month, 15.
+- **Turned down means rest.** A dish that nobody ticked in a poll you decided on (or that
+  you shuffled away) isn't offered for 10 days; turned down twice in a month, 15. A dish
+  someone ticked isn't turned down, even if it lost.
   A night nobody voted on, or one called off, turns nothing down.
 - **The default** is the dish you've gone longest without; the other options are a weighted
   random draw from different groups.
@@ -62,7 +63,7 @@ npm run preview      # every message, for every situation, with your config
 npm run month        # a simulated month, including everything that goes wrong on real WhatsApp
 npm run simulate -- 30   # 30 days of polls and winners with your dish list
 npm run compare      # classic vs smart on 200 made-up flats
-npm run mutation     # puts 56 old bugs back one by one and checks the tests catch each
+npm run mutation     # puts 60 old bugs back one by one and checks the tests catch each
 ```
 
 None of these connect to WhatsApp or send anything.

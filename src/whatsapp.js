@@ -12,6 +12,11 @@ import { readFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 
+/** The poll as Baileys sends it. selectableCount 0: tick as many dishes as you'd be happy with. */
+export const pollContent = (title, options, secret) => ({
+  poll: { name: title, values: options, selectableCount: 0, messageSecret: secret },
+});
+
 /** A macOS notification, so a silent failure is noticed on the laptop. */
 function notifyMac(title, body) {
   const q = (t) => JSON.stringify(String(t));
@@ -51,11 +56,7 @@ export async function connectWhatsApp(opts) {
     /** An id for the next poll, chosen before sending so a send that throws is still traceable. */
     newPollId: () => generateMessageIDV2(sock?.user?.id),
     async sendPoll(jid, title, options, secret, id) {
-      const sent = await sock.sendMessage(
-        jid,
-        { poll: { name: title, values: options, selectableCount: 1, messageSecret: secret } },
-        id ? { messageId: id } : {},
-      );
+      const sent = await sock.sendMessage(jid, pollContent(title, options, secret), id ? { messageId: id } : {});
       return { id: sent.key.id, message: sent.message };
     },
     /** mentions: phone-number ids of people to tag; the text carries "@<their number>" for each. */

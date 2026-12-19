@@ -26,11 +26,12 @@
 
 | | |
 |---|---|
-| **Poll time** | 🗳️ A poll lands in your group: a few dishes and "Skip". |
+| **Poll time** | 🗳️ A poll lands in your group: a few dishes and "Skip". Tick every dish you'd be happy with. |
 | **A few minutes before it closes** | 🔔 Anyone who hasn't voted gets tagged. A different line every day. |
 | **Deadline** | ✅ One message with the winner. The cook gets the dish, the headcount and the address. |
 
-Everyone voted early? It closes early. Nobody voted? The default named in the poll wins.
+The dish the most people ticked wins. Everyone voted early? It closes early. Nobody voted?
+The default named in the poll wins. Skip ticked along with a dish means you're not eating.
 
 ## Make it yours
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0
+
+- Changed: the poll takes several answers. Tick every dish you'd be happy with; each
+  ticked dish gets a vote and the one most people ticked wins (ties as before).
+- Skip ticked along with dishes means you're not eating; those dishes get no vote.
+- A dish someone ticked is no longer "turned down" (rested 10-15 days) when it loses.
+  Only dishes nobody ticked are.
+- "Your pick lost" teasing counts a day as lost only if none of your ticked dishes won.
+
 ## 1.6.1
 
 - Fixed: a `noVote` member was still cooked for. They now count as away: the cook's

@@ -81,7 +81,7 @@ export function allowedToday(dish, today, settings = {}) {
  *
  * 1. Fresh: nothing that was eaten or in a poll in the last `noRepeatDays` days, and
  *    nothing resting (passed over in the last REST_DAYS, or REST_DAYS_TWICE if passed
- *    over twice). Every poll is new.
+ *    over twice). Every poll is new. Passed over = nobody ticked it, or it was shuffled away.
  * 2. Not enough fresh dishes? Then the resting dishes whose rest ends soonest.
  * 3. Only if the menu is too short for that: the dishes seen longest ago.
  * The fallback is the most overdue fresh dish and is always one of the options.
@@ -106,7 +106,9 @@ export function pickOptions(dishes, history, today, settings = {}, offered = [])
       .map((o) => ({ o, ago: daysBetween(o.date, today), day: dayOf[o.date] }))
       .filter(({ o, ago, day }) => {
         if (ago >= since || ago > REST_MEMORY_DAYS || day?.dish === d.name || day?.changedFrom === d.name) return false;
-        return o.tried?.includes(d.name) || (CHOSEN.has(day?.reason) && !!day.dish);
+        if (o.tried?.includes(d.name)) return true;
+        // In a poll people decided on, and nobody ticked it. (A dish someone wanted isn't turned down.)
+        return CHOSEN.has(day?.reason) && !!day.dish && !(day.counts?.[d.name] > 0);
       })
       .map(({ ago }) => ago);
     const rest = passedOver.length >= 2 ? REST_DAYS_TWICE : REST_DAYS;

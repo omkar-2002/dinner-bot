@@ -103,7 +103,8 @@ export function historyFacts(state, { date, poll, result, expected }, members, d
   const today = votesByMember(poll);
   const skip = poll?.skipOption;
   for (const [digits, name] of Object.entries(members)) {
-    const mine = today[digits]?.[0];
+    const mineAll = today[digits] ?? []; // several dishes may be ticked
+    const mine = mineAll[0];
 
     // Didn't vote today and before
     if (!mine) {
@@ -126,23 +127,26 @@ export function historyFacts(state, { date, poll, result, expected }, members, d
     }
 
     // Their pick lost again
-    if (result.dish && mine !== result.dish) {
+    // (with several ticked, it lost only if none of them won)
+    if (result.dish && !mineAll.includes(result.dish)) {
       let n = 1;
       for (const [d, p] of past) {
-        const theirs = votesByMember(p)[digits]?.[0];
-        if (!theirs || theirs === p.skipOption || theirs === winnerOn(d)) break;
+        const theirs = votesByMember(p)[digits] ?? [];
+        if (!theirs.length || theirs.includes(p.skipOption) || theirs.includes(winnerOn(d))) break;
         n++;
       }
       if (notable(n)) say('losingStreak', { name, n });
     }
 
     // Same kind of food day after day
-    const g = groupOf(mine);
+    // (with several ticked: every one of them in that same group, today and each day before)
+    const groups = new Set(mineAll.map(groupOf));
+    const g = groups.size === 1 ? groupOf(mine) : null;
     if (g) {
       let n = 1;
       for (const [, p] of past) {
-        const theirs = votesByMember(p)[digits]?.[0];
-        if (!theirs || groupOf(theirs) !== g) break;
+        const theirs = votesByMember(p)[digits] ?? [];
+        if (!theirs.length || theirs.some((t) => groupOf(t) !== g)) break;
         n++;
       }
       if (notable(n)) say('groupStreak', { name, group: groupLabel(g), n });

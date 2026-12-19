@@ -149,7 +149,7 @@ export function makeFlat({
   }
 
   const wa = {
-    /** A poll vote. option: a dish name, the skip option, or null to take the vote back. */
+    /** A poll vote. option: a dish name, the skip option, a list of them (several ticked), or null to take the vote back. */
     vote(who, option, { ids = 'both', id, at = now, pollId = poll()?.id, fromMe = false, encryptedWith } = {}) {
       const p = PEOPLE[who];
       const key = keyFor(who, { ids, id, fromMe });
@@ -175,7 +175,7 @@ export function makeFlat({
               pollId,
               creator: bare(BOT.id),
               voter: voterJid,
-              selected: option ? [option] : [],
+              selected: option ? [].concat(option) : [],
             }),
             senderTimestampMs: at.getTime(),
           },

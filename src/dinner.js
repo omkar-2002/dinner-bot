@@ -41,7 +41,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   // recommender learns from that, so fill it in from the polls we still have.
   for (const h of state.history) {
     const p = state.polls[h.date];
-    if (!h.options && p?.id) Object.assign(h, ballot(p));
+    if (!h.options && p?.id) Object.assign(h, ballot(p, h.dish));
   }
 
   // --- who's who ---
@@ -156,12 +156,14 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
 
   // --- choosing tonight's options ---
   /** What a poll offered and what each member picked, in the form kept in history. */
-  function ballot(poll) {
+  function ballot(poll, dish) {
     const known = config.members ?? {};
     const picks = {};
     for (const [voter, chosen] of Object.entries(poll.votes ?? {})) {
       const d = voter.split('@')[0].split(':')[0];
-      if (d in known && chosen?.[0]) picks[d] = chosen[0] === poll.skipOption ? 'SKIP' : chosen[0];
+      // Several dishes ticked: remember the one that won if it was among them, else the first.
+      const pick = dish && chosen?.includes(dish) ? dish : chosen?.[0];
+      if (d in known && pick) picks[d] = pick === poll.skipOption ? 'SKIP' : pick;
     }
     return { options: poll.options, fallback: poll.fallback, picks };
   }
@@ -517,7 +519,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
         reason: state.skipped?.[date] ? 'no-dinner' : 'unannounced',
         planned: result.dish,
         counts: result.counts,
-        ...(poll?.id ? ballot(poll) : {}),
+        ...(poll?.id ? ballot(poll, null) : {}),
         announced: true,
         cookText: null,
         cookSent: false,
@@ -572,7 +574,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       dish: result.dish,
       reason: result.reason,
       counts: result.counts,
-      ...(poll?.id ? ballot(poll) : {}), // what was offered and who picked what: the recommender learns from it
+      ...(poll?.id ? ballot(poll, result.dish) : {}), // what was offered and who picked what: the recommender learns from it
       eating,
       groupText,
       announced: false,
@@ -759,6 +761,8 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       }
       // A noVote member is away: a Skip is harmless, a dish doesn't count.
       const muted = noVote().has(digitsOf(voterId)) && optionNames.some((o) => o !== poll.skipOption);
+      // Skip ticked along with dishes: they aren't eating, so their dishes don't count.
+      if (optionNames.includes(poll.skipOption)) optionNames = [poll.skipOption];
       if (optionNames.length && !muted) poll.votes[voterId] = optionNames;
       else delete poll.votes[voterId];
       if (muted) {

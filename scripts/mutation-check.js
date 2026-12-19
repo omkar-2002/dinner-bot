@@ -10,6 +10,28 @@ import { spawnSync } from 'node:child_process';
 
 const MUTATIONS = [
   [
+    'a loss is counted when one of several ticked dishes won',
+    'src/facts.js',
+    'if (result.dish && !mineAll.includes(result.dish)) {',
+    'if (result.dish && mine !== result.dish) {',
+    'S2 ',
+  ],
+  ['the poll allows only one pick', 'src/whatsapp.js', 'selectableCount: 0,', 'selectableCount: 1,', 'V1 '],
+  [
+    'Skip ticked with a dish still votes for the dish',
+    'src/dinner.js',
+    '      if (optionNames.includes(poll.skipOption)) optionNames = [poll.skipOption];\n',
+    '',
+    'V3 ',
+  ],
+  [
+    'a dish someone ticked is rested anyway',
+    'src/recommend.js',
+    'return CHOSEN.has(day?.reason) && !!day.dish && !(day.counts?.[d.name] > 0);',
+    'return CHOSEN.has(day?.reason) && !!day.dish;',
+    'R7 ',
+  ],
+  [
     'the cook cooks for a flatmate who is away',
     'src/dinner.js',
     'const eaters = () => (Object.keys(members()).length ? voters().length : expectedVoters());',
@@ -58,7 +80,13 @@ const MUTATIONS = [
     'const rest = REST_DAYS;',
     'R3 ',
   ],
-  ['a night nobody voted on counts as turning dishes down', 'src/recommend.js', '(CHOSEN.has(day?.reason) && !!day.dish)', '!!day', 'R4 '],
+  [
+    'a night nobody voted on counts as turning dishes down',
+    'src/recommend.js',
+    'return CHOSEN.has(day?.reason) && !!day.dish && !(day.counts?.[d.name] > 0);',
+    'return !!day && !(day.counts?.[d.name] > 0);',
+    'R4 ',
+  ],
   [
     'the health check cries wolf on a day off',
     'src/health.js',
@@ -217,7 +245,7 @@ const MUTATIONS = [
     'const unreadableAfter = [].filter((d) => voted.has(d))',
     'W30 ',
   ],
-  ['the real bot sends polls under an id it does not know', 'src/whatsapp.js', 'id ? { messageId: id } : {},', '{},', 'W24 '],
+  ['the real bot sends polls under an id it does not know', 'src/whatsapp.js', 'id ? { messageId: id } : {});', '{});', 'W24 '],
   [
     'first-night bug: a failed-decrypt stub is remembered as "seen"',
     'src/inbox.js',
@@ -299,7 +327,7 @@ const MUTATIONS = [
   ],
   ['a state file of the wrong shape is accepted', 'src/state.js', 'if (problem) throw new Error(problem);', '', 'E19 '],
   ['the scheduler runs before the offline backlog is in', 'src/gate.js', 'return now >= readyAt;', 'return true;', 'G1 '],
-  ['streak jokes nag every day', 'src/facts.js', 'const notable = (n) => MILESTONES.has(n);', 'const notable = (n) => n >= 3;', 'M2 '],
+  ['streak jokes nag every day', 'src/facts.js', 'const notable = (n) => MILESTONES.has(n);', 'const notable = (n) => n >= 3;', 'S1 '],
   [
     'someone who never votes counts as "outvoted"',
     'src/smart.js',
