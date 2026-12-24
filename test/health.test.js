@@ -28,6 +28,9 @@ test('H4 a day off or a called-off night is healthy with no poll and no result',
     assert.deepEqual(judge(beat(at, { today: '2026-12-06' }), sunday, at), [], `Sunday ${t}`);
     assert.match(judge(beat(at, { today: '2026-12-06', pollPosted: t === '19:00' }), config, at)[0], /poll has not gone out|no result/);
   }
+  const away = { ...config, schedule: { ...config.schedule, offDates: [{ from: '2026-12-24', to: '2026-12-28' }] } };
+  const xmas = ist('2026-12-25', '19:00');
+  assert.deepEqual(judge(beat(xmas, { today: '2026-12-25', pollPosted: true }), away, xmas), [], 'off dates are quiet too');
   const late = ist('2026-12-01', '19:00');
   assert.deepEqual(judge(beat(late, { pollPosted: true, off: true }), config, late), [], '!nodinner after the poll went out');
   const down = ist('2026-12-06', '19:00');

@@ -1,6 +1,6 @@
 // Reads the bot's heartbeat (written every 30 s by bot.js) and says what, if anything, is wrong.
 
-import { localNow, toMinutes } from './schedule.js';
+import { localNow, toMinutes, offDateUntil } from './schedule.js';
 import { weekdayOf } from './recommend.js';
 
 /** health: the heartbeat object. Returns a list of problems in plain words (empty = healthy). */
@@ -10,10 +10,10 @@ export function judge(health, config, now = new Date()) {
   if (!(age < 120)) problems.push(`no heartbeat for ${Math.round(age / 60)} min: the bot is not running (or the machine is asleep)`);
   else if (!health.connected) problems.push('running, but not connected to WhatsApp');
   const clock = localNow(config.timeZone, now);
-  // A day off (schedule.offDays) or a night called off with !nodinner has no poll and no
+  // A day off (schedule.offDays / offDates) or a night called off with !nodinner has no poll and no
   // result, and that is as it should be.
   const offDays = (config.schedule.offDays ?? []).map((d) => String(d).toLowerCase().slice(0, 3));
-  const quiet = health.off || offDays.includes(weekdayOf(clock.date));
+  const quiet = health.off || offDays.includes(weekdayOf(clock.date)) || !!offDateUntil(config.schedule, clock.date);
   if (health.today === clock.date && age < 120 && !quiet) {
     if (
       clock.minutes > toMinutes(config.schedule.pollAt) + 5 &&

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Added: `schedule.offDates`, dates or ranges when nobody is home. Nothing is sent on
+  those days, just like a weekday in `offDays`. A poll already out when they begin gets
+  no reminder, no result and no cook message, and is closed quietly the next day.
+
 ## 1.7.0
 
 - Changed: the poll takes several answers. Tick every dish you'd be happy with; each

@@ -2,6 +2,7 @@
 // instead of a bot that silently never posts. Returns { errors, warnings }.
 
 import { allowedToday } from './recommend.js';
+import { offRanges } from './schedule.js';
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const SAMPLE_WEEK = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']; // Sun..Sat
@@ -37,6 +38,8 @@ export function validateConfig(config) {
       errors.push('schedule.offDays must be a list of weekdays, like ["sun"]');
     else if (new Set(off.map((d) => String(d).toLowerCase().slice(0, 3))).size >= 7)
       errors.push('schedule.offDays lists every day of the week, so the bot would never run');
+    if (!offRanges(s))
+      errors.push('schedule.offDates must be a list of dates like "2026-12-25" or { "from": "2026-12-24", "to": "2026-12-28" }');
     if (s.lateLimitMinutes != null && !(Number(s.lateLimitMinutes) >= 0))
       errors.push('schedule.lateLimitMinutes must be a number of minutes');
   }

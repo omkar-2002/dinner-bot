@@ -68,3 +68,45 @@ test('O4 offDays in config: weekday names in any form are fine, anything else is
   assert.match(errors('sun'), /offDays must be a list of weekdays/);
   assert.match(errors(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']), /never run/);
 });
+
+// schedule.offDates: a stretch when nobody is home, e.g. a holiday.
+const withDates = (offDates) => ({ ...baseConfig(), schedule: { ...baseConfig().schedule, offDates } });
+
+test('O5 off dates: nothing is sent from the first to the last day, and dinner is back the day after', async () => {
+  const flat = makeFlat({ config: withDates([{ from: '2026-12-24', to: '2026-12-28' }]) });
+  for (const d of ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28']) await evening(flat, d);
+  assert.equal(flat.sent.length, 0, 'not one message for five days');
+  assert.equal(flat.state.history.length, 0, 'and nothing is recorded as eaten');
+  await evening(flat, '2026-12-29');
+  assert.equal(flat.polls().length, 1, 'the 29th gets its poll');
+  assert.equal(flat.cookTexts().length, 1, 'and the cook is told');
+
+  const single = makeFlat({ config: withDates(['2026-12-25']) });
+  await evening(single, '2026-12-25');
+  assert.equal(single.sent.length, 0, 'a single date works too');
+  single.setNow('2026-12-25', '17:00');
+  await single.says('Omar', '!tonight pav bhaji');
+  assert.match(single.groupTexts().at(-1), /No dinner till 25 Dec/);
+});
+
+test('O6 a poll already out when the days off begin gets no reminder, no result and no cook message', async () => {
+  const flat = makeFlat({ config: baseConfig() });
+  await flat.tick('2026-12-24', '18:00');
+  assert.equal(flat.polls().length, 1);
+  const before = flat.sent.length;
+  flat.config.schedule.offDates = [{ from: '2026-12-24', to: '2026-12-28' }];
+  for (const t of ['18:40', '18:45', '18:50', '21:00']) await flat.tick('2026-12-24', t);
+  await evening(flat, '2026-12-25');
+  assert.equal(flat.sent.length, before, 'nothing more is sent');
+  assert.equal(flat.cookTexts().length, 0);
+  assert.equal(flat.entry('2026-12-24').reason, 'unannounced', 'closed quietly the next day');
+});
+
+test('O7 offDates in config: dates and ranges are fine, anything else is an error', () => {
+  const errors = (offDates) => validateConfig({ ...withDates(offDates), groupName: 'Flat' }).errors.join('\n');
+  assert.doesNotMatch(errors(['2026-12-25', { from: '2026-12-24', to: '2026-12-28' }]), /offDates/);
+  assert.doesNotMatch(errors(undefined), /offDates/);
+  assert.match(errors(['25 Dec']), /offDates must be/);
+  assert.match(errors([{ from: '2026-12-28', to: '2026-12-24' }]), /offDates must be/);
+  assert.match(errors('2026-12-25'), /offDates must be/);
+});

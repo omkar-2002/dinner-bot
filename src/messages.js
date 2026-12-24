@@ -214,6 +214,11 @@ export function reminder(missing, minutesLeft, date, tease = true) {
 export const noVoteCmd = (who) =>
   `${who ? `${who}, your` : 'Your'} vote is paused for now (you're counted as away), so tonight's dish is up to the others.`;
 export const dayOff = (weekday) => `${WEEKDAY_NAMES[weekday] ?? weekday} is a day off: no poll, and the cook isn't messaged.`;
+export const offUntil = (date) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  const label = `${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`;
+  return `No dinner till ${label}: no poll, and the cook isn't messaged.`;
+};
 export const noDinnerAck = '👍 No dinner tonight for anyone. (!unskip to undo)';
 // --- !why and !want ---
 const whyOne = (dish, w, nameOf, isDefault) => {

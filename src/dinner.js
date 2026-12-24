@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { pickOptions, decide, daysSinceServed, allowedToday, weekdayOf, matches } from './recommend.js';
 import { recommendSmart, mostOwed } from './smart.js';
-import { dueAction, isLate, toMinutes, MIN_POLL_MINUTES } from './schedule.js';
+import { dueAction, isLate, toMinutes, MIN_POLL_MINUTES, offDateUntil } from './schedule.js';
 import * as text from './messages.js';
 import { historyFacts } from './facts.js';
 
@@ -94,7 +94,7 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
   };
   /** A weekday the cook doesn't come (schedule.offDays): no poll, no nudge, no result, no cook message. */
   const offDays = () => (config.schedule.offDays ?? []).map((d) => String(d).toLowerCase().slice(0, 3));
-  const isOffDay = (date) => offDays().includes(weekdayOf(date));
+  const isOffDay = (date) => offDays().includes(weekdayOf(date)) || !!offDateUntil(config.schedule, date);
   const skipOption = () => config.skipOption || '🙅 Skip (not eating)';
   /** Voter ids who picked Skip, one per person; with members listed, only members count. */
   const skippersOf = (poll) => {
@@ -831,7 +831,8 @@ export function createDinner({ config, state, save, chat, groupJid, cookJid, log
       }
       // On a day off there is no dinner to skip, change or set.
       if (isOffDay(date) && ['!skip', '!unskip', '!nodinner', '!shuffle', '!tonight', '!change'].includes(cmd)) {
-        return text.dayOff(weekdayOf(date));
+        const until = offDateUntil(config.schedule, date);
+        return until ? text.offUntil(until) : text.dayOff(weekdayOf(date));
       }
       if (cmd === '!skip') {
         if (done) return text.tooLate(done.dish, done.cookSent);

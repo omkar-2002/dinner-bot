@@ -94,6 +94,8 @@ const MUTATIONS = [
     'if (health.today === clock.date && age < 120) {',
     'H4 ',
   ],
+  ['off dates are ignored', 'src/dinner.js', ' || !!offDateUntil(config.schedule, date);', ';', 'O5 '],
+  ['the health check cries wolf on an off date', 'src/health.js', ' || !!offDateUntil(config.schedule, clock.date);', ';', 'H4 '],
   ['a poll goes out on a day off', 'src/dinner.js', '      if (isOffDay(clock.date)) return null;\n', '', 'O1 '],
   [
     'a command switches dinner on during a day off',

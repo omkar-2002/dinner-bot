@@ -57,6 +57,27 @@ export function dueAction(now, state, schedule) {
   return null;
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** schedule.offDates as [from, to] pairs: "2026-12-25" or { "from": "2026-12-24", "to": "2026-12-28" }. Null if malformed. */
+export function offRanges(schedule) {
+  const list = schedule?.offDates ?? [];
+  if (!Array.isArray(list)) return null;
+  const ranges = list.map((e) => (typeof e === 'string' ? [e, e] : [e?.from, e?.to ?? e?.from]));
+  return ranges.every(([f, t]) => DATE.test(f ?? '') && DATE.test(t ?? '') && f <= t) ? ranges : null;
+}
+
+/** The last day of the schedule.offDates range that `date` falls in, or null if it's not an off date. */
+export function offDateUntil(schedule, date) {
+  const hit = (offRanges(schedule) ?? []).filter(([f, t]) => f <= date && date <= t);
+  return hit.length
+    ? hit
+        .map(([, t]) => t)
+        .sort()
+        .at(-1)
+    : null;
+}
+
 /** True when it's past decideAt + lateLimit: too late to message the cook. */
 export function isLate(now, schedule) {
   return now.minutes > toMinutes(schedule.decideAt) + (schedule.lateLimitMinutes ?? 30);
